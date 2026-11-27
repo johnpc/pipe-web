@@ -104,6 +104,15 @@ jobs:
       - run: npm ci
       - name: Install ${{ matrix.browser }}
         run: for i in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && break || sleep 20; done
+      # Hosted runners have no sound device. Firefox opens a real audio sink when an unmuted element
+      # plays and reports NS_ERROR_DOM_MEDIA_MEDIASINK_ERR ("Failed to decode media") when there is
+      # none — a null PulseAudio sink gives every engine somewhere to play.
+      - name: Audio sink for headless playback
+        run: |
+          sudo apt-get install -y -q pulseaudio >/dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci_null
+          pactl set-default-sink ci_null
       - run: npm run build
       - name: Codec report (what this engine can decode; context for any failure below)
         # Own port + killed afterwards: Playwright's webServer must be free to start the real fixture server.
