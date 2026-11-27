@@ -8,6 +8,8 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // hls.js is a lazy chunk (loaded on the first HLS play where the browser lacks native HLS); it is ~580 kB on its own.
+  build: { chunkSizeWarningLimit: 650 },
   server: { port: 5173, strictPort: true, host: '127.0.0.1' },
   preview: { port: 4173, strictPort: true, host: '127.0.0.1' },
   test: {
