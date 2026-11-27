@@ -26,7 +26,7 @@ Feature: Full player
   Scenario: Changing speed and sleep timer
     Given a video is playing
     When I open the player
-    And I choose "1.5×" in "Playback speed"
-    And I choose "End of episode" in "Sleep timer"
+    And I choose "Speed 1.5×" in "Playback speed"
+    And I choose "Sleep: End of episode" in "Sleep timer"
     Then the "Sleep timer" selection is "-1"
     And the "Playback speed" selection is "1.5"

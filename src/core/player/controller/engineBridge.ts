@@ -2,7 +2,7 @@
 // is where "the element paused" becomes a phase change.
 import type { EngineEvent } from '../engine/PlayerEngine';
 import type { LifecycleEvent } from '../domain/lifecycle';
-import type { PlaybackPhase } from '../domain/phase';
+import { isActive, type PlaybackPhase } from '../domain/phase';
 import type { PlaybackSource } from '../domain/streamSelection';
 import { onTime, type TickContext } from './progress';
 
@@ -28,9 +28,10 @@ function onEnded(ctx: BridgeContext): void {
 /** Loads the next candidate at the current position and keeps the rest. */
 function loadFallback(ctx: BridgeContext, next: PlaybackSource, rest: PlaybackSource[]): void {
   const s = ctx.state.get();
+  const wantsPlay = isActive(s.lifecycle.phase);
   ctx.state.set((p) => ({ ...p, fallbacks: rest }));
-  ctx.deps.engine.load(next, { startAt: s.currentTime, rate: s.rate, autoplay: true });
-  void ctx.deps.engine.play().catch(() => undefined);
+  ctx.deps.engine.load(next, { startAt: s.currentTime, rate: s.rate, autoplay: wantsPlay });
+  if (wantsPlay) void ctx.deps.engine.play().catch(() => undefined);
 }
 
 /** A decode/network error on one source: try the next container family before giving up. */

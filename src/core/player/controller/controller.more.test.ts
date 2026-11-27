@@ -122,4 +122,24 @@ describe('PlayerController codec fallback', () => {
     await flush();
     expect(resolve).toHaveBeenCalledTimes(2);
   });
+  it('a late decode error while paused loads the alternate without resuming', async () => {
+    const { controller, engine, resolve, flush } = harness({ canPlay: () => true });
+    resolve.mockResolvedValue(
+      streams({
+        hls: null,
+        audioStreams: [
+          { url: 'https://m/a.m4a', bitrate: 128, mimeType: 'audio/mp4', codec: 'mp4a.40.2' },
+          { url: 'https://m/a.webm', bitrate: 96, mimeType: 'audio/webm', codec: 'opus' },
+        ],
+      }),
+    );
+    controller.playNow([item('a')]);
+    await flush();
+    controller.pause();
+    const plays = engine.calls.filter((c) => c === 'play').length;
+    engine.emit({ type: 'error', message: 'decode' });
+    expect(engine.loads[1]?.options.autoplay).toBe(false);
+    expect(engine.calls.filter((c) => c === 'play').length).toBe(plays);
+    expect(controller.state.get().lifecycle.phase.kind).toBe('paused');
+  });
 });

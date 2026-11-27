@@ -5,7 +5,12 @@ export interface ImageHandlers {
   state: ImageState;
   onLoad: () => void;
   onError: () => void;
+  /** Ref callback: an image the browser already has (cache) counts as loaded at mount. */
+  attach: (el: HTMLImageElement | null) => void;
 }
+
+export const isComplete = (el: HTMLImageElement | null): boolean =>
+  el !== null && el.complete && el.naturalWidth > 0;
 
 /** Tracks one <img>'s load state; a new `src` starts over at `loading` without an effect. */
 export function useImageState(src: string): ImageHandlers {
@@ -15,5 +20,13 @@ export function useImageState(src: string): ImageHandlers {
     (event: ImageEvent): (() => void) =>
     () =>
       setImg({ src, state: imageReduce(state, event) });
-  return { state, onLoad: on('load'), onError: on('error') };
+  const onLoad = on('load');
+  return {
+    state,
+    onLoad,
+    onError: on('error'),
+    attach: (el) => {
+      if (state === 'loading' && isComplete(el)) onLoad();
+    },
+  };
 }

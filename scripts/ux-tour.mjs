@@ -5,7 +5,7 @@
 //   node scripts/ux-tour.mjs [--base http://127.0.0.1:4173] [--fixture http://127.0.0.1:8090]
 //                            [--browser chromium|firefox|webkit] [--out artifacts/tour]
 import { chromium, firefox, webkit } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -48,6 +48,13 @@ async function tour(browser, vp) {
   const shots = [];
   const shot = async (name) => {
     const file = join(dir, `${String(shots.length + 1).padStart(2, '0')}-${name}.png`);
+    // Every <img> decoded and the 150 ms fade finished, so the stills show artwork, not placeholders.
+    await page.waitForFunction(
+      () => [...document.images].every((i) => !i.src || (i.complete && i.naturalWidth > 0)),
+      null,
+      { timeout: 10_000 },
+    );
+    await page.waitForTimeout(250);
     await page.screenshot({ path: file });
     shots.push(file);
   };

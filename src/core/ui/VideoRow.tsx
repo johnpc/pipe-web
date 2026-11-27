@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatPremiere, relativeDate } from '../format/time';
 import { useLibrary } from '../library/libraryContext';
 import { premiereOf, type MediaItem, type Position } from '../library/models';
+import { rowProgress, whenLabel } from './rowMeta';
 import { useStore } from '../store/useStore';
 import { RowMenu, type RowMenuEntry } from './RowMenu';
 import { Thumb } from './Thumb';
@@ -21,19 +21,6 @@ export interface VideoRowProps {
   eager?: boolean;
 }
 
-/** 0..1 of the item watched; a completed item shows a full bar. */
-function rowProgress(pos: Position | undefined, duration: number): number {
-  if (!pos || duration <= 0) return 0;
-  return pos.completed ? 1 : pos.seconds / duration;
-}
-
-/** "Premieres Jan 1, 2099 · 8:00 PM" for a premiere, else the relative upload date. */
-function whenLabel(item: MediaItem): string {
-  const premiere = premiereOf(item);
-  if (premiere !== null) return `Premieres ${formatPremiere(premiere)}`;
-  return relativeDate(item.uploaded, item.uploadedDate);
-}
-
 function RowBody({
   item,
   showArtist,
@@ -47,14 +34,15 @@ function RowBody({
   eager: boolean;
   pos?: Position;
 }): ReactNode {
-  const meta = [showArtist ? item.artist : '', whenLabel(item)].filter(Boolean).join(' · ');
+  const premiere = premiereOf(item) !== null;
+  const meta = [showArtist ? item.artist : '', premiere ? '' : whenLabel(item)].filter(Boolean).join(' · ');
   return (
     <>
       <Thumb
         src={item.thumbnail}
         duration={item.duration}
         isLive={item.isLive}
-        isPremiere={premiereOf(item) !== null}
+        isPremiere={premiere}
         playing={playing}
         eager={eager}
         progress={rowProgress(pos, item.duration)}
@@ -65,6 +53,9 @@ function RowBody({
           {item.title}
         </h3>
         {meta ? <p className="mt-1 truncate text-xs text-muted">{meta}</p> : null}
+        {premiere ? (
+          <p className="mt-0.5 truncate text-xs font-medium text-accent">{whenLabel(item)}</p>
+        ) : null}
         {pos?.completed ? <p className="mt-0.5 text-xs text-muted">Watched</p> : null}
       </div>
     </>

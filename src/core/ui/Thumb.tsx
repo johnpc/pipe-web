@@ -48,8 +48,8 @@ export function Thumb({
   eager = false,
   ...badge
 }: ThumbProps): ReactNode {
-  const img = useImageState(src);
-  const loaded = showsPicture(img.state);
+  const { state, onLoad, onError, attach } = useImageState(src);
+  const loaded = showsPicture(state);
   const shape = round ? 'rounded-full aspect-square' : 'rounded-lg aspect-video';
   return (
     <div className={`relative shrink-0 overflow-hidden bg-surface-2 ${shape} ${className}`}>
@@ -62,12 +62,13 @@ export function Thumb({
       </span>
       {src ? (
         <img
+          ref={attach}
           src={src}
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onLoad={img.onLoad}
-          onError={img.onError}
+          onLoad={onLoad}
+          onError={onError}
           className={`relative h-full w-full object-cover ${FADE} ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : null}

@@ -20,7 +20,7 @@ export function SearchBox({ value, onChange, onSubmit, suggestions, onPick }: Se
         onSubmit();
       }}
     >
-      <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3">
+      <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
         <Icon name="search" size={18} className="text-muted" />
         <input
           type="search"
@@ -29,7 +29,7 @@ export function SearchBox({ value, onChange, onSubmit, suggestions, onPick }: Se
           placeholder="Search videos, channels, playlists"
           aria-label="Search"
           data-testid="search-input"
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none focus-visible:outline-none"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
