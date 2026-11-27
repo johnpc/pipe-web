@@ -131,3 +131,10 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   fixture HLS master used to list its audio-only variant first, which Safari then kept.
   Playback-related slices keep three gates: the Chromium suite, the Firefox/WebKit legs,
   and the visual tour (`node scripts/ux-tour.mjs`) whose artifacts a judge agent reviews.
+- **2026-11-27** Judge rounds 2–3 (PASS WITH NITS → nits closed): the global `:focus-visible`
+  ring lives in `@layer base` so a component's `outline-none` wins; cached images skip the
+  fade; disabled buttons use a neutral fill in both themes. Not changed on purpose: search
+  history records only submitted/picked queries (typing-as-you-go would flood it), and a
+  restored session shows the catalogue duration until the media loads. Playwright WebKit on
+  the Mac mini cannot reach LAN hosts ("Internet connection appears to be offline"), so the
+  deployed-app tour runs on Chromium there; WebKit/Firefox are covered against localhost.

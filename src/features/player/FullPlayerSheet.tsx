@@ -16,7 +16,7 @@ export function FullPlayerSheet(): ReactNode {
         <span className="flex-1 text-center text-sm font-semibold text-muted">Now Playing</span>
         <span className="w-11" />
       </div>
-      <div className="mx-auto w-full max-w-xl" style={{ paddingBottom: 'var(--safe-bottom)' }}>
+      <div className="mx-auto my-auto w-full max-w-xl" style={{ paddingBottom: 'var(--safe-bottom)' }}>
         <NowPlayingBody onNavigate={close} />
       </div>
     </Sheet>

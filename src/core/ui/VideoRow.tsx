@@ -53,9 +53,7 @@ function RowBody({
           {item.title}
         </h3>
         {meta ? <p className="mt-1 truncate text-xs text-muted">{meta}</p> : null}
-        {premiere ? (
-          <p className="mt-0.5 truncate text-xs font-medium text-accent">{whenLabel(item)}</p>
-        ) : null}
+        {premiere ? <p className="mt-0.5 text-xs font-medium text-accent">{whenLabel(item)}</p> : null}
         {pos?.completed ? <p className="mt-0.5 text-xs text-muted">Watched</p> : null}
       </div>
     </>

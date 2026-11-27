@@ -43,7 +43,7 @@ export function Sheet({ open, onClose, title, children, size = 'menu', testId }:
             <IconButton icon="close" label="Close" onClick={onClose} />
           </header>
         ) : null}
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
     </div>
   );
