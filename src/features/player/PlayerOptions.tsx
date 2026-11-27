@@ -5,6 +5,7 @@ import { usePlayer } from '../../core/player/react/usePlayer';
 import { Icon } from '../../core/ui/Icon';
 import { Select } from '../../core/ui/Select';
 import { useLayout } from '../../core/ui/useMediaQuery';
+import { useFullscreen } from './useFullscreen';
 import { usePictureInPicture } from './usePictureInPicture';
 import { VolumeControl } from './VolumeControl';
 
@@ -12,6 +13,7 @@ import { VolumeControl } from './VolumeControl';
 export function PlayerOptions(): ReactNode {
   const { controller, snapshot } = usePlayer();
   const pip = usePictureInPicture(controller.element);
+  const fullscreen = useFullscreen(controller.element);
   const desktop = useLayout() === 'desktop';
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 text-sm" data-testid="player-options">
@@ -70,6 +72,15 @@ export function PlayerOptions(): ReactNode {
       >
         <Icon name="pip" size={16} />
         {pip.active ? 'Exit PiP' : 'Picture in Picture'}
+      </button>
+      <button
+        type="button"
+        className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 hover:bg-surface-2 disabled:opacity-40"
+        onClick={fullscreen.toggle}
+        disabled={!fullscreen.supported || !snapshot.videoMode}
+      >
+        <Icon name={fullscreen.active ? 'collapse' : 'expand'} size={16} />
+        {fullscreen.active ? 'Exit full screen' : 'Full screen'}
       </button>
       {desktop ? <VolumeControl /> : null}
     </div>

@@ -36,6 +36,8 @@ const PATHS = {
   comment: 'M21 12a8 8 0 0 1-8 8H6l-3 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z',
   pipe: 'M4 10h5v4H4zM9 8h6v8H9zM15 10h5v4h-5z',
   volume: 'M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14',
+  expand: 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5',
+  collapse: 'M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5',
   volumeOff: 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6',
 } as const;
 

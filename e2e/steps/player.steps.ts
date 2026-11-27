@@ -100,6 +100,12 @@ Then('the video is rendering frames', async ({ world }) =>
   expect.poll(async () => (await world.player()).videoFrames, { timeout: 15_000 }).toBeGreaterThan(0),
 );
 Then('the player reports no error', async ({ world }) => expect((await world.player()).error).toBeNull());
+Then('the player is full screen', async ({ world }) =>
+  expect.poll(() => world.page.evaluate(() => document.fullscreenElement !== null)).toBe(true),
+);
+Then('the player is not full screen', async ({ world }) =>
+  expect.poll(() => world.page.evaluate(() => document.fullscreenElement !== null)).toBe(false),
+);
 Then('the layout is {string}', async ({ world }, layout: string) =>
   expect(world.page.getByTestId('app-root')).toHaveAttribute('data-layout', layout),
 );

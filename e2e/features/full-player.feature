@@ -45,3 +45,14 @@ Feature: Full player
     And playback passes 2 seconds
     And the player reports no error
 
+  Scenario: Video mode can go full screen and back
+    Given a video is playing
+    When I open the player
+    And I click "Video"
+    Then the video surface is in "video" mode
+    And the player phase becomes "playing"
+    When I click "Full screen"
+    Then the player is full screen
+    When I click "Exit full screen"
+    Then the player is not full screen
+

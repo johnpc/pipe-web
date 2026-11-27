@@ -135,6 +135,12 @@ input[type='search']::-webkit-search-decoration {
   object-fit: contain;
 }
 
+/* The picture surface in full screen: edge to edge, letterboxed on black. */
+[data-testid='video-surface']:fullscreen {
+  border-radius: 0;
+  background: #000;
+}
+
 @keyframes pipe-shimmer {
   from {
     background-position: -200% 0;
