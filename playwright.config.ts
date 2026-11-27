@@ -34,7 +34,8 @@ export default defineConfig({
     video: process.env.E2E_VIDEO ? 'on' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
-    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+    // Chromium-only flag (WebKit refuses unknown args). Scenarios click to play, so autoplay policy rarely matters anyway.
+    launchOptions: BROWSER === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {},
   },
   projects: [
     {

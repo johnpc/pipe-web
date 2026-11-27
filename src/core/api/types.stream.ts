@@ -49,6 +49,8 @@ export interface AudioStream {
   url: string;
   bitrate: number;
   mimeType: string;
+  /** RFC 6381 codec string ("mp4a.40.2", "opus") when the instance labels it. */
+  codec?: string | null;
   audioTrackLocale?: string | null;
   audioTrackType?: string | null;
   audioTrackName?: string | null;
@@ -57,6 +59,7 @@ export interface VideoStream {
   url: string;
   quality: string;
   mimeType: string;
+  codec?: string | null;
   videoOnly?: boolean | null;
 }
 export interface Subtitle {

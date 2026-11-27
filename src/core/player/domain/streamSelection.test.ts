@@ -22,6 +22,21 @@ describe('streamSelection', () => {
       'd',
     );
   });
+  it('hands mime and codec to the browser verdict', () => {
+    const seen: string[] = [];
+    bestAudio([{ url: 'o', bitrate: 1, mimeType: 'audio/webm', codec: 'opus' }], (m, c) => {
+      seen.push(`${m}|${c ?? ''}`);
+      return true;
+    });
+    bestMuxedVideo(
+      [{ url: 'v', quality: '720p', mimeType: 'video/webm', codec: 'vp9', videoOnly: false }],
+      (m, c) => {
+        seen.push(`${m}|${c ?? ''}`);
+        return true;
+      },
+    );
+    expect(seen).toEqual(['audio/webm|opus', 'video/webm|vp9']);
+  });
   it('picks the best muxed video at or under 1080p', () => {
     expect(bestMuxedVideo(video)?.url).toBe('v720');
     expect(bestMuxedVideo([])).toBeNull();

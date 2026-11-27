@@ -59,6 +59,7 @@ CONTENT_TYPES = {
     ".m4s": "video/iso.segment",
     ".mp4": "video/mp4",
     ".m4a": "audio/mp4",
+    ".webm": "video/webm",
     ".jpg": "image/jpeg",
     ".json": "application/json",
 }
@@ -166,13 +167,18 @@ def streams_for(fixtures: Fixtures, video_id: str, base: str):
     # Ids starting with "dead" resolve to URLs that 404: the stream-recovery scenarios.
     media = "/media/missing" if video_id.startswith("dead") else "/media"
     doc["hls"] = f"{base}{media}/hls/master.m3u8"
-    doc["audioStreams"] = [{
-        "url": f"{base}{media}/audio.m4a", "bitrate": 32000, "mimeType": "audio/mp4",
-        "audioTrackLocale": "en", "audioTrackType": "ORIGINAL",
-    }]
+    # Both codec families, as a real instance offers, so a browser without AAC/H.264
+    # (Linux Firefox on CI) can still play via Opus/VP9.
+    doc["audioStreams"] = [
+        {"url": f"{base}{media}/audio.m4a", "bitrate": 32000, "mimeType": "audio/mp4", "codec": "mp4a.40.2",
+         "audioTrackLocale": "en", "audioTrackType": "ORIGINAL"},
+        {"url": f"{base}{media}/audio.webm", "bitrate": 48000, "mimeType": "audio/webm", "codec": "opus",
+         "audioTrackLocale": "en", "audioTrackType": "ORIGINAL"},
+    ]
     doc["videoStreams"] = [
-        {"url": f"{base}{media}/video.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": False},
-        {"url": f"{base}{media}/video_only.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": True},
+        {"url": f"{base}{media}/video.mp4", "quality": "144p", "mimeType": "video/mp4", "codec": "avc1.64000c", "videoOnly": False},
+        {"url": f"{base}{media}/video.webm", "quality": "144p", "mimeType": "video/webm", "codec": "vp9", "videoOnly": False},
+        {"url": f"{base}{media}/video_only.mp4", "quality": "144p", "mimeType": "video/mp4", "codec": "avc1.64000c", "videoOnly": True},
     ]
     doc["subtitles"] = []
     doc["chapters"] = doc.get("chapters") or []
@@ -267,6 +273,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "NotFound", "message": rel}, head_only)
         size = target.stat().st_size
         ctype = CONTENT_TYPES.get(target.suffix) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if target.suffix == ".webm" and target.name.startswith("audio"):
+            ctype = "audio/webm"
         start, end = 0, size - 1
         status = 200
         rng = self.headers.get("Range")

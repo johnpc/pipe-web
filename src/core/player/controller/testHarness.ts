@@ -6,6 +6,7 @@ import { memoryStorage } from '../../kv/kv';
 import { createLibrary } from '../../library/library';
 import type { MediaItem } from '../../library/models';
 import { DEFAULT_SETTINGS, type Settings } from '../../settings/settings';
+import type { CanPlay } from '../domain/streamSelection';
 import { createFakeEngine } from '../engine/fakeEngine';
 import { createPlayerController, type PlayerController } from './controller';
 import type { ControllerDeps } from './deps';
@@ -38,7 +39,7 @@ export interface HarnessOptions {
   settings?: Partial<Settings>;
   segments?: SponsorSegment[];
   storage?: Storage;
-  canPlay?: (mimeType: string) => boolean;
+  canPlay?: CanPlay;
 }
 
 export interface Harness {

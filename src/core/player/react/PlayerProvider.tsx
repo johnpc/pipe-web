@@ -3,6 +3,7 @@ import { piped, sponsorSegments } from '../../api/piped';
 import { useLibrary } from '../../library/libraryContext';
 import { useSettingsStore } from '../../settings/useSettings';
 import { createPlayerController, type PlayerController } from '../controller/controller';
+import { elementCanPlay } from '../engine/codecs';
 import { createWebPlayerEngine } from '../engine/webPlayerEngine';
 import type { PlayerEngine } from '../engine/PlayerEngine';
 import { PlayerContext } from './playerContext';
@@ -18,18 +19,18 @@ export function PlayerProvider({ children, engine, controller: given }: PlayerPr
   const library = useLibrary();
   const settings = useSettingsStore();
   // The controller reads settings lazily so a change of instance or SponsorBlock applies to the next load.
-  const controller = useMemo(
-    () =>
-      given ??
-      createPlayerController({
-        engine: engine ?? createWebPlayerEngine(),
-        library,
-        settings: () => settings.get(),
-        resolve: (id) => piped.streams(settings.get().instance, id),
-        sponsors: (id) => sponsorSegments(settings.get().sponsorBlockBase, id),
-      }),
-    [given, engine, library, settings],
-  );
+  const controller = useMemo(() => {
+    if (given) return given;
+    const eng = engine ?? createWebPlayerEngine();
+    return createPlayerController({
+      engine: eng,
+      canPlay: elementCanPlay(eng.element),
+      library,
+      settings: () => settings.get(),
+      resolve: (id) => piped.streams(settings.get().instance, id),
+      sponsors: (id) => sponsorSegments(settings.get().sponsorBlockBase, id),
+    });
+  }, [given, engine, library, settings]);
   useEffect(() => controller.bind(), [controller]);
   useMediaSession(controller);
   return <PlayerContext.Provider value={controller}>{children}</PlayerContext.Provider>;
