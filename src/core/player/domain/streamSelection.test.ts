@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { bestAudio, bestMuxedVideo, selectSource } from './streamSelection';
+
+const audio = [
+  { url: 'a-low', bitrate: 64, mimeType: 'audio/mp4' },
+  { url: 'a-hi', bitrate: 128, mimeType: 'audio/mp4' },
+  { url: 'a-webm', bitrate: 256, mimeType: 'audio/webm' },
+  { url: 'a-dub', bitrate: 999, mimeType: 'audio/mp4', audioTrackType: 'DUBBED' },
+];
+const video = [
+  { url: 'v720', quality: '720p', mimeType: 'video/mp4', videoOnly: false },
+  { url: 'v1080o', quality: '1080p', mimeType: 'video/mp4', videoOnly: true },
+  { url: 'v360', quality: '360p', mimeType: 'video/mp4', videoOnly: false },
+  { url: 'v1440', quality: '1440p', mimeType: 'video/mp4', videoOnly: false },
+];
+
+describe('streamSelection', () => {
+  it('picks the best original mp4 audio', () => {
+    expect(bestAudio(audio)?.url).toBe('a-hi');
+    expect(bestAudio([])).toBeNull();
+    expect(bestAudio([{ url: 'd', bitrate: 1, mimeType: 'audio/mp4', audioTrackType: 'DUBBED' }])?.url).toBe(
+      'd',
+    );
+  });
+  it('picks the best muxed video at or under 1080p', () => {
+    expect(bestMuxedVideo(video)?.url).toBe('v720');
+    expect(bestMuxedVideo([])).toBeNull();
+  });
+  it('audio mode prefers progressive audio, falling back to HLS', () => {
+    expect(
+      selectSource({ streams: { hls: 'h', audioStreams: audio, videoStreams: video }, videoMode: false }),
+    ).toEqual({
+      kind: 'progressive',
+      url: 'a-hi',
+      mimeType: 'audio/mp4',
+      audioOnly: true,
+    });
+    expect(
+      selectSource({ streams: { hls: 'h', audioStreams: [], videoStreams: video }, videoMode: false }),
+    ).toEqual({ kind: 'hls', url: 'h' });
+  });
+  it('video mode prefers HLS, then muxed mp4, then audio', () => {
+    expect(
+      selectSource({ streams: { hls: 'h', audioStreams: audio, videoStreams: video }, videoMode: true }),
+    ).toEqual({ kind: 'hls', url: 'h' });
+    expect(
+      selectSource({ streams: { hls: null, audioStreams: audio, videoStreams: video }, videoMode: true })
+        ?.url,
+    ).toBe('v720');
+    expect(
+      selectSource({ streams: { hls: null, audioStreams: audio, videoStreams: [] }, videoMode: true })?.url,
+    ).toBe('a-hi');
+    expect(
+      selectSource({ streams: { hls: null, audioStreams: [], videoStreams: [] }, videoMode: true }),
+    ).toBeNull();
+  });
+  it('live streams are HLS only', () => {
+    expect(
+      selectSource({
+        streams: { hls: 'h', audioStreams: audio, videoStreams: video, livestream: true },
+        videoMode: false,
+      }),
+    ).toEqual({ kind: 'hls', url: 'h' });
+    expect(
+      selectSource({
+        streams: { hls: null, audioStreams: audio, videoStreams: video, livestream: true },
+        videoMode: false,
+      }),
+    ).toBeNull();
+  });
+});

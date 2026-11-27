@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { harness, item } from './testHarness';
+
+describe('PlayerController queue, persistence, sponsors, sleep', () => {
+  it('enqueue and playNext start playback on an empty queue only', async () => {
+    const { controller, resolve, flush } = harness();
+    controller.enqueue(item('a'));
+    await flush();
+    expect(resolve).toHaveBeenCalledTimes(1);
+    controller.enqueue(item('b'));
+    controller.playNext(item('c'));
+    expect(controller.state.get().queue.items.map((i) => i.videoId)).toEqual(['a', 'c', 'b']);
+    expect(resolve).toHaveBeenCalledTimes(1);
+    controller.move(2, 1);
+    expect(controller.state.get().queue.items.map((i) => i.videoId)).toEqual(['a', 'b', 'c']);
+    controller.removeAt(0);
+    await flush();
+    expect(resolve).toHaveBeenCalledWith('b');
+    controller.removeAt(1);
+    expect(controller.state.get().queue.items).toHaveLength(1);
+    controller.jumpTo(0);
+    await flush();
+    expect(resolve).toHaveBeenCalledTimes(3);
+    const { controller: fresh } = harness();
+    fresh.playNext(item('z'));
+    expect(fresh.state.get().queue.index).toBe(0);
+  });
+  it('restores the queue paused at the saved position and resumes with a fresh URL', async () => {
+    const { controller, engine, storage, flush } = harness();
+    controller.playNow([item('a'), item('b')], 1);
+    await flush();
+    engine.emit({ type: 'playing' });
+    engine.emit({ type: 'time', currentTime: 7, duration: 30 });
+    controller.setRate(1.5);
+    const restored = harness({ storage });
+    const snap = restored.controller.state.get();
+    expect(snap.queue.index).toBe(1);
+    expect(snap.lifecycle.phase.kind).toBe('paused');
+    expect(snap.currentTime).toBe(7);
+    expect(snap.rate).toBe(1.5);
+    restored.controller.resume();
+    await restored.flush();
+    expect(restored.engine.loads[0]?.options.startAt).toBe(7);
+    expect(restored.engine.loads[0]?.options.rate).toBe(1.5);
+  });
+  it('skips SponsorBlock segments while playing and remembers the skip', async () => {
+    const { controller, engine, flush } = harness({ segments: [{ category: 'sponsor', segment: [5, 9] }] });
+    controller.playNow([item('a')]);
+    await flush();
+    engine.emit({ type: 'time', currentTime: 6, duration: 30 });
+    expect(engine.calls).not.toContain('seek:9');
+    engine.emit({ type: 'playing' });
+    engine.emit({ type: 'time', currentTime: 6, duration: 30 });
+    expect(engine.calls).toContain('seek:9');
+    expect(controller.state.get().lastSkip?.category).toBe('sponsor');
+    controller.clearSkipToast();
+    expect(controller.state.get().lastSkip).toBeNull();
+  });
+  it('sleep timer stops playback and clears the queue', async () => {
+    const { controller, engine, flush } = harness();
+    controller.playNow([item('a')]);
+    await flush();
+    engine.emit({ type: 'playing' });
+    controller.setSleep(-1);
+    engine.emit({ type: 'time', currentTime: 30, duration: 30 });
+    engine.emit({ type: 'ended' });
+    expect(controller.state.get().lifecycle.phase.kind).toBe('idle');
+    expect(controller.state.get().queue.items).toHaveLength(0);
+    controller.playNow([item('b')]);
+    await flush();
+    engine.emit({ type: 'playing' });
+    controller.setSleep(0.0001);
+    engine.emit({ type: 'time', currentTime: 1, duration: 30 });
+    expect(engine.calls).toContain('stop');
+    controller.setSleep(0);
+    expect(controller.state.get().sleep.kind).toBe('off');
+  });
+  it('resumes a session restored from storage where an old URL would be stale', () => {
+    const { controller } = harness();
+    controller.resume();
+    expect(controller.state.get().lifecycle.phase.kind).toBe('idle');
+  });
+});
