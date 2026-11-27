@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSidecar } from './composedSidecar';
-import { createWebPlayerEngine } from './webPlayerEngine';
+import { createWebPlayerEngine, describeMediaError } from './webPlayerEngine';
 
 function element(): HTMLMediaElement {
   const el = document.createElement('video');
@@ -147,5 +147,19 @@ describe('webPlayerEngine composed sources', () => {
     engine.setMuted(true);
     expect(el.muted).toBe(true);
     engine.stop();
+  });
+});
+
+describe('describeMediaError', () => {
+  it('names the error class and the file', () => {
+    const el = document.createElement('video');
+    Object.defineProperty(el, 'error', {
+      value: { code: 3, message: 'Failed to decode media' },
+      configurable: true,
+    });
+    Object.defineProperty(el, 'currentSrc', { value: 'http://h/media/audio.webm?x=1', configurable: true });
+    expect(describeMediaError(el)).toBe('decode error: Failed to decode media (audio.webm)');
+    const bare = document.createElement('video');
+    expect(describeMediaError(bare)).toBe('media error');
   });
 });

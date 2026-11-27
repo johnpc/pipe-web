@@ -106,9 +106,12 @@ jobs:
         run: for i in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && break || sleep 20; done
       - run: npm run build
       - name: Codec report (what this engine can decode; context for any failure below)
+        # Own port + killed afterwards: Playwright's webServer must be free to start the real fixture server.
         run: |
-          (npm run fixtures:serve &) ; sleep 2
-          node scripts/codec-report.mjs --browser ${{ matrix.browser }}
+          python3 -I e2e/fixtures/piped/server.py --port 8099 & REPORT_PID=$!
+          sleep 2
+          node scripts/codec-report.mjs --browser ${{ matrix.browser }} --fixture http://127.0.0.1:8099
+          kill $REPORT_PID
       - name: Playback (real media, codec choice by canPlayType)
         run: npx bddgen && npx playwright test
         env:

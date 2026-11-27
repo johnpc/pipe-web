@@ -28,10 +28,26 @@ export function decodedFrames(el: HTMLMediaElement): number {
   return typeof q === 'function' ? q.call(el).totalVideoFrames : -1;
 }
 
+const ERROR_NAMES: Record<number, string> = {
+  1: 'aborted',
+  2: 'network error',
+  3: 'decode error',
+  4: 'source not supported',
+};
+
+/** "decode error: Failed to decode media (audio.webm)" — names the file so a CI log explains itself. */
+export function describeMediaError(el: HTMLMediaElement): string {
+  const code = el.error?.code ?? 0;
+  const name = ERROR_NAMES[code] ?? 'media error';
+  const detail = el.error?.message ? `: ${el.error.message}` : '';
+  const file = el.currentSrc.split('?')[0]?.split('/').pop() ?? '';
+  return `${name}${detail}${file ? ` (${file})` : ''}`;
+}
+
 /** Mirrors the element's events onto the engine's listeners. */
 function forwardEvents(el: HTMLMediaElement, emit: Emit): void {
   for (const type of FORWARDED) el.addEventListener(type, () => emit({ type }));
-  el.addEventListener('error', () => emit({ type: 'error', message: el.error?.message || 'Media error' }));
+  el.addEventListener('error', () => emit({ type: 'error', message: describeMediaError(el) }));
   const tick = (): void => emit({ type: 'time', currentTime: el.currentTime, duration: el.duration });
   el.addEventListener('timeupdate', tick);
   el.addEventListener('durationchange', tick);
