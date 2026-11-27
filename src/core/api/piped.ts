@@ -20,8 +20,8 @@ function requireBase(base: string): string {
 }
 
 export const piped = {
-  search: (base: string, q: string, d?: ClientDeps): Promise<SearchResponse> =>
-    fetchJson(endpoints.search(requireBase(base), q), d),
+  search: (base: string, q: string, filter = 'all', d?: ClientDeps): Promise<SearchResponse> =>
+    fetchJson(endpoints.search(requireBase(base), q, filter), d),
   suggestions: (base: string, q: string, d?: ClientDeps): Promise<string[]> =>
     fetchJson(endpoints.suggestions(requireBase(base), q), d),
   trending: (base: string, region: string, d?: ClientDeps): Promise<RelatedStream[]> =>

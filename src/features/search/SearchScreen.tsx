@@ -9,17 +9,26 @@ import { EmptyState, ErrorState, Skeleton } from '../../core/ui/States';
 import { RequireInstance } from '../instance/RequireInstance';
 import { SearchBox } from './SearchBox';
 import { SearchEmpty } from './SearchEmpty';
+import { SearchFilters } from './SearchFilters';
+import { DEFAULT_FILTER, emptyTitle, type SearchFilter } from './searchFilter';
 import { SearchResults } from './SearchResults';
 import { EMPTY_INPUT, committed, suggestionQuery, typed, type SearchInput } from './searchInput';
 import { recordSearch } from './searchLogic';
 import { useDebounced } from './useDebounced';
 
-function Outcome({ query, results }: { query: string; results: UseQueryResult<SearchResponse> }): ReactNode {
+function Outcome({
+  query,
+  filter,
+  results,
+}: {
+  query: string;
+  filter: SearchFilter;
+  results: UseQueryResult<SearchResponse>;
+}): ReactNode {
   if (results.isPending) return <Skeleton />;
   if (results.isError)
     return <ErrorState message={describeError(results.error)} onRetry={() => void results.refetch()} />;
-  if (results.data.items.length === 0)
-    return <EmptyState icon="search" title={`No results for “${query}”`} />;
+  if (results.data.items.length === 0) return <EmptyState icon="search" title={emptyTitle(query, filter)} />;
   return <SearchResults items={results.data.items} />;
 }
 
@@ -54,9 +63,22 @@ function useSearchState(): SearchState {
   };
 }
 
+/** The narrowing control plus the results under it. */
+function Results({ query }: { query: string }): ReactNode {
+  const [filter, setFilter] = useState<SearchFilter>(DEFAULT_FILTER);
+  const results = useSearch(query, filter);
+  return (
+    <>
+      <div className="px-4 pt-3">
+        <SearchFilters value={filter} onChange={setFilter} />
+      </div>
+      <Outcome query={query} filter={filter} results={results} />
+    </>
+  );
+}
+
 function SearchBody(): ReactNode {
   const s = useSearchState();
-  const results = useSearch(s.settled);
   return (
     <>
       <PageHeader title="Search" top />
@@ -69,11 +91,7 @@ function SearchBody(): ReactNode {
           onPick={s.commit}
         />
       </div>
-      {s.settled.trim() === '' ? (
-        <SearchEmpty onPick={s.commit} />
-      ) : (
-        <Outcome query={s.settled} results={results} />
-      )}
+      {s.settled.trim() === '' ? <SearchEmpty onPick={s.commit} /> : <Results query={s.settled} />}
     </>
   );
 }

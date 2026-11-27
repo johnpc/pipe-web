@@ -213,7 +213,11 @@ def route(fixtures: Fixtures, path: str, query: str, base: str):
         titles = [v["title"] for v in fixtures.videos(fixtures.load("search") or {})]
         return 200, [t for t in titles if q and q in t.lower()][:8]
     if path.startswith("/search"):
-        return 200, doc("search")
+        results = doc("search")
+        wanted = {"videos": "stream", "channels": "channel", "playlists": "playlist"}.get((qs.get("filter") or ["all"])[0])
+        if wanted and isinstance(results, dict):
+            results = {**results, "items": [i for i in results.get("items", []) if i.get("type") == wanted]}
+        return 200, results
     if path.startswith("/trending"):
         return 200, doc("trending")
     if path.startswith("/channels/tabs"):

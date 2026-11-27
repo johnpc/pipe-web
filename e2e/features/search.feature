@@ -31,3 +31,23 @@ Feature: Search
     When I open "/search"
     Then I see "Channels people are watching"
     And I see "Scump"
+
+  Scenario: Results can be narrowed to channels or videos, or mixed again
+    Given pipe is set up with the fixture instance
+    When I open "/search"
+    And I type "beast" into "Search"
+    Then I see "Guess What Age Punched You"
+    And I see "MrBeast 2"
+    When I click "Channels"
+    Then I see "MrBeast 2"
+    And there are 0 video rows
+    When I click "Videos"
+    Then I see "Guess What Age Punched You"
+    And there are no channel rows
+    When I click "Playlists"
+    Then I see "MrBeast Best Videos"
+    And there are 0 video rows
+    When I click "All"
+    Then I see "Guess What Age Punched You"
+    And I see "MrBeast 2"
+

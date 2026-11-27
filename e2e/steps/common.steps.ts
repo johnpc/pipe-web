@@ -54,6 +54,9 @@ Then('the button {string} is pressed', async ({ world }, name: string) =>
 Then('there are {int} video rows', async ({ world }, n: number) =>
   expect(world.page.getByTestId('video-row')).toHaveCount(n),
 );
+Then('there are no channel rows', async ({ world }) =>
+  expect(world.page.getByTestId('channel-row')).toHaveCount(0),
+);
 Then('there is at least one video row', async ({ world }) =>
   expect(world.page.getByTestId('video-row').first()).toBeVisible(),
 );

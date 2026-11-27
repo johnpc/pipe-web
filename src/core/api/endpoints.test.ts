@@ -5,6 +5,7 @@ const B = 'https://api.example';
 describe('endpoints', () => {
   it('builds every Piped URL', () => {
     expect(endpoints.search(B, 'a b')).toBe(`${B}/search?q=a%20b&filter=all`);
+    expect(endpoints.search(B, 'a', 'channels')).toBe(`${B}/search?q=a&filter=channels`);
     expect(endpoints.suggestions(B, 'q')).toBe(`${B}/suggestions?query=q`);
     expect(endpoints.trending(B, 'US')).toBe(`${B}/trending?region=US`);
     expect(endpoints.streams(B, 'v1')).toBe(`${B}/streams/v1`);

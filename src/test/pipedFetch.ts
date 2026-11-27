@@ -43,10 +43,23 @@ function suggestionsFor(url: URL): string[] {
   return titles.filter((t) => q !== '' && t.toLowerCase().includes(q)).slice(0, 8);
 }
 
+const TYPE_FOR_FILTER: Record<string, string> = {
+  videos: 'stream',
+  channels: 'channel',
+  playlists: 'playlist',
+};
+
+/** Mirrors the fake server: `filter=videos|channels|playlists` narrows the mixed fixture. */
+function searchFor(url: URL): SearchResponse {
+  const wanted = TYPE_FOR_FILTER[url.searchParams.get('filter') ?? 'all'];
+  if (!wanted) return fixtures.search;
+  return { ...fixtures.search, items: fixtures.search.items.filter((i) => i.type === wanted) };
+}
+
 const ROUTES: [RegExp, (url: URL) => unknown][] = [
   [/^\/api\/skipSegments/, () => SPONSOR_SEGMENTS],
   [/^\/suggestions/, suggestionsFor],
-  [/^\/search/, () => fixtures.search],
+  [/^\/search/, searchFor],
   [/^\/trending/, () => fixtures.trending],
   [
     /^\/channels\/tabs/,

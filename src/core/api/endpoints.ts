@@ -3,7 +3,8 @@
 const enc = encodeURIComponent;
 
 export const endpoints = {
-  search: (base: string, q: string): string => `${base}/search?q=${enc(q)}&filter=all`,
+  search: (base: string, q: string, filter = 'all'): string =>
+    `${base}/search?q=${enc(q)}&filter=${enc(filter)}`,
   suggestions: (base: string, q: string): string => `${base}/suggestions?query=${enc(q)}`,
   trending: (base: string, region: string): string => `${base}/trending?region=${enc(region)}`,
   streams: (base: string, id: string): string => `${base}/streams/${enc(id)}`,

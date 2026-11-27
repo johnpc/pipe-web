@@ -11,7 +11,7 @@ describe('piped', () => {
   it('hits the right URL for each call', async () => {
     const fetch = vi.fn(async () => ok({}));
     const d = { fetch };
-    await piped.search('https://b', 'q', d);
+    await piped.search('https://b', 'q', 'all', d);
     await piped.suggestions('https://b', 'q', d);
     await piped.trending('https://b', 'US', d);
     await piped.streams('https://b', 'v', d);

@@ -22,11 +22,11 @@ export function useTrending(): UseQueryResult<RelatedStream[]> {
   return useInstanceQuery('trending', trendingRegion, piped.trending, 10 * MINUTE);
 }
 
-export function useSearch(q: string): UseQueryResult<SearchResponse> {
+export function useSearch(q: string, filter = 'all'): UseQueryResult<SearchResponse> {
   const base = useInstance();
   return useQuery({
-    queryKey: ['search', base, q],
-    queryFn: ({ signal }) => piped.search(base, q, { signal }),
+    queryKey: ['search', base, q, filter],
+    queryFn: ({ signal }) => piped.search(base, q, filter, { signal }),
     enabled: base !== '' && q.trim() !== '',
     staleTime: 5 * MINUTE,
     placeholderData: (prev) => prev,
