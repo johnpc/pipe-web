@@ -1,6 +1,7 @@
 // Loading a source into the element: progressive URLs go straight to `src`;
 // HLS goes through hls.js unless the browser plays it natively (Safari).
 import type { PlaybackSource } from '../domain/streamSelection';
+import { createSidecar, type Sidecar } from './composedSidecar';
 import { attachHls, canPlayNativeHls, hlsSupported, type HlsHandle } from './hlsAdapter';
 import type { EngineEvent, LoadOptions, PlayerEngine } from './PlayerEngine';
 
@@ -8,6 +9,7 @@ export interface HlsDeps {
   nativeHls?: (el: HTMLMediaElement) => boolean;
   mse?: () => boolean;
   attach?: typeof attachHls;
+  sidecar?: (video: HTMLMediaElement) => Sidecar;
 }
 
 interface LoaderCtx {
@@ -16,6 +18,7 @@ interface LoaderCtx {
   emit: (e: EngineEvent) => void;
   startFrom: (seconds: number) => void;
   slot: HlsSlot;
+  sidecar: Sidecar;
 }
 
 interface HlsSlot {
@@ -70,26 +73,42 @@ function viaHlsJs(ctx: LoaderCtx, url: string, startAt: number): void {
   ctx.slot.hold((ctx.deps.attach ?? attachHls)(ctx.el, url, startAt, onFatal));
 }
 
+/** Video-only picture in the element, audio in the sidecar, both muted/unmuted together. */
+function composed(
+  ctx: LoaderCtx,
+  source: Extract<PlaybackSource, { kind: 'composed' }>,
+  startAt: number,
+): void {
+  progressive(ctx, source.url, startAt);
+  ctx.el.muted = true;
+  ctx.sidecar.attach(source.audioUrl, ctx.el.volume, false);
+}
+
 function load(ctx: LoaderCtx, source: PlaybackSource, { startAt, rate, autoplay }: LoadOptions): void {
   ctx.slot.release();
+  ctx.sidecar.release();
+  ctx.el.muted = false;
   ctx.el.playbackRate = rate;
   ctx.el.autoplay = autoplay;
+  if (source.kind === 'composed') return composed(ctx, source, startAt);
   const strategy = source.kind === 'hls' && needsHlsJs(ctx.el, ctx.deps) ? viaHlsJs : progressive;
   strategy(ctx, source.url, startAt);
 }
 
 function stop(ctx: LoaderCtx): void {
   ctx.slot.release();
+  ctx.sidecar.release();
   ctx.el.pause();
   ctx.el.removeAttribute('src');
   ctx.el.load();
 }
 
-export function createLoader(
-  el: HTMLMediaElement,
-  deps: HlsDeps,
-  emit: (e: EngineEvent) => void,
-): Pick<PlayerEngine, 'load' | 'stop'> {
-  const ctx: LoaderCtx = { el, deps, emit, startFrom: seekAfterMetadata(el), slot: hlsSlot() };
-  return { load: (source, options) => load(ctx, source, options), stop: () => stop(ctx) };
+export interface Loader extends Pick<PlayerEngine, 'load' | 'stop'> {
+  sidecar: Sidecar;
+}
+
+export function createLoader(el: HTMLMediaElement, deps: HlsDeps, emit: (e: EngineEvent) => void): Loader {
+  const sidecar = (deps.sidecar ?? createSidecar)(el);
+  const ctx: LoaderCtx = { el, deps, emit, startFrom: seekAfterMetadata(el), slot: hlsSlot(), sidecar };
+  return { load: (source, options) => load(ctx, source, options), stop: () => stop(ctx), sidecar };
 }

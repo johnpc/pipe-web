@@ -12,6 +12,8 @@ export interface ControllerDeps {
   resolve: (videoId: string) => Promise<StreamResponse>;
   sponsors: (videoId: string) => Promise<SponsorSegment[]>;
   now?: () => number;
+  /** Runs work after the UI has committed (default: a macrotask). Tests pass an immediate runner. */
+  defer?: (fn: () => void) => void;
   storage?: Storage;
   /** Progressive codec filter (defaults to the engine element's canPlayType). */
   canPlay?: CanPlay;

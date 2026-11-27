@@ -180,6 +180,10 @@ def streams_for(fixtures: Fixtures, video_id: str, base: str):
         {"url": f"{base}{media}/video.webm", "quality": "144p", "mimeType": "video/webm", "codec": "vp9", "videoOnly": False},
         {"url": f"{base}{media}/video_only.mp4", "quality": "144p", "mimeType": "video/mp4", "codec": "avc1.64000c", "videoOnly": True},
     ]
+    if video_id.startswith("composed"):
+        # YouTube's usual offer: no HLS, no muxed file — separate video-only and audio tracks.
+        doc["hls"] = None
+        doc["videoStreams"] = [v for v in doc["videoStreams"] if v["videoOnly"]]
     doc["subtitles"] = []
     doc["chapters"] = doc.get("chapters") or []
     return doc

@@ -1,7 +1,7 @@
 // The real engine over one HTMLMediaElement: native HLS on Safari, hls.js
 // where MSE exists, progressive MP4/M4A everywhere.
 import { createListeners } from '../../store/listeners';
-import { createLoader, type HlsDeps } from './mediaLoader';
+import { createLoader, type HlsDeps, type Loader } from './mediaLoader';
 import type { EngineEvent, PlayerEngine } from './PlayerEngine';
 
 export interface WebEngineDeps extends HlsDeps {
@@ -37,13 +37,29 @@ function forwardEvents(el: HTMLMediaElement, emit: Emit): void {
   el.addEventListener('durationchange', tick);
 }
 
+/** Volume and mute reach the composed audio sidecar too; the picture element stays muted while composed. */
+function audioControls(el: HTMLMediaElement, loader: Loader): Pick<PlayerEngine, 'setVolume' | 'setMuted'> {
+  return {
+    setVolume: (volume) => {
+      el.volume = Math.min(1, Math.max(0, volume));
+      loader.sidecar.setVolume(el.volume);
+    },
+    setMuted: (muted) => {
+      if (!loader.sidecar.active) el.muted = muted;
+      loader.sidecar.setMuted(muted);
+    },
+  };
+}
+
 export function createWebPlayerEngine(deps: WebEngineDeps = {}): PlayerEngine {
   const el = deps.element ?? document.createElement('video');
   prepare(el);
   const events = createListeners<EngineEvent>();
   forwardEvents(el, events.emit);
+  const loader = createLoader(el, deps, events.emit);
   return {
-    ...createLoader(el, deps, events.emit),
+    load: loader.load,
+    stop: loader.stop,
     element: el,
     get currentTime(): number {
       return el.currentTime;
@@ -59,12 +75,7 @@ export function createWebPlayerEngine(deps: WebEngineDeps = {}): PlayerEngine {
     setRate: (rate) => {
       el.playbackRate = rate;
     },
-    setVolume: (volume) => {
-      el.volume = Math.min(1, Math.max(0, volume));
-    },
-    setMuted: (muted) => {
-      el.muted = muted;
-    },
+    ...audioControls(el, loader),
     videoFrames: () => decodedFrames(el),
     subscribe: events.subscribe,
   };

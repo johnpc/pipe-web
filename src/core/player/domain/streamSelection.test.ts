@@ -59,8 +59,25 @@ describe('streamSelection', () => {
     expect(
       selectSource({ streams: { hls: 'h', audioStreams: audio, videoStreams: video }, videoMode: true }),
     ).toEqual({ kind: 'hls', url: 'h' });
+    // Without HLS a separate video-only track (≤720p) is composed with the audio before any muxed file.
+    const withVideoOnly720 = [
+      ...video,
+      { url: 'v720o', quality: '720p', mimeType: 'video/mp4', videoOnly: true },
+    ];
     expect(
-      selectSource({ streams: { hls: null, audioStreams: audio, videoStreams: video }, videoMode: true })
+      selectSource({
+        streams: { hls: null, audioStreams: audio, videoStreams: withVideoOnly720 },
+        videoMode: true,
+      }),
+    ).toEqual({
+      kind: 'composed',
+      url: 'v720o',
+      audioUrl: 'a-hi',
+      mimeType: 'video/mp4',
+    });
+    const muxedOnly = video.filter((v) => !v.videoOnly);
+    expect(
+      selectSource({ streams: { hls: null, audioStreams: audio, videoStreams: muxedOnly }, videoMode: true })
         ?.url,
     ).toBe('v720');
     expect(

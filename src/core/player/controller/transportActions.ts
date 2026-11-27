@@ -49,12 +49,18 @@ function setRate(ctx: TransportCtx, rate: number): void {
   ctx.state.set((s) => ({ ...s, rate }));
 }
 
-/** Switching mode reloads the current item in place at the same position. */
+/**
+ * Switching mode reloads the current item in place at the same position — after the UI has
+ * committed, so the <video> is already in its visible surface when Safari's native HLS picks a
+ * variant (a hidden element made it keep an audio-only rendition: black picture, no PiP).
+ */
 function setVideoMode(ctx: TransportCtx, video: boolean): void {
   const s = ctx.state.get();
   ctx.state.set((p) => ({ ...p, videoMode: video }));
   const item = currentItem(s);
-  if (item && s.lifecycle.phase.kind !== 'idle') ctx.load(item, s.currentTime);
+  if (!item || s.lifecycle.phase.kind === 'idle') return;
+  const defer = ctx.deps.defer ?? ((fn: () => void): void => void window.setTimeout(fn, 0));
+  defer(() => ctx.load(item, s.currentTime));
 }
 
 function setVolume(ctx: TransportCtx, volume: number): void {

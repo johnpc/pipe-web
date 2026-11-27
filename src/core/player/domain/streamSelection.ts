@@ -1,10 +1,13 @@
 // Which URL to hand the engine for an item, given the mode and what the
 // instance offered. Pure, so every rule is a unit test.
 import type { AudioStream, StreamResponse, VideoStream } from '../../api/types';
+import { composedCandidates } from './composedSelection';
 
 export type PlaybackSource =
   | { kind: 'hls'; url: string }
-  | { kind: 'progressive'; url: string; mimeType: string; audioOnly: boolean; bitrate?: number };
+  | { kind: 'progressive'; url: string; mimeType: string; audioOnly: boolean; bitrate?: number }
+  /** A video-only track and an audio track played by two synchronised elements (pipe iOS composes these too). */
+  | { kind: 'composed'; url: string; audioUrl: string; mimeType: string };
 
 export interface SelectionInput {
   streams: Pick<StreamResponse, 'hls' | 'audioStreams' | 'videoStreams' | 'livestream'>;
@@ -14,7 +17,7 @@ export interface SelectionInput {
 }
 
 export type CanPlay = (mimeType: string, codec?: string | null) => boolean;
-type Streams = SelectionInput['streams'];
+export type Streams = SelectionInput['streams'];
 
 const defaultCanPlay: CanPlay = (mime) => /mp4|m4a|mpeg/i.test(mime);
 
@@ -28,7 +31,7 @@ export function bestAudio(list: AudioStream[], canPlay = defaultCanPlay): AudioS
   return (original.length > 0 ? original : playable).reduce<AudioStream | null>(higherBitrate, null);
 }
 
-const qualityPx = (q: string): number => Number.parseInt(q, 10) || 0;
+export const qualityPx = (q: string): number => Number.parseInt(q, 10) || 0;
 const isMuxedHd = (v: VideoStream): boolean => !v.videoOnly && qualityPx(v.quality) <= 1080;
 const higherQuality = (best: VideoStream | null, v: VideoStream): VideoStream =>
   best === null || qualityPx(v.quality) > qualityPx(best.quality) ? v : best;
@@ -51,15 +54,15 @@ const progressive = (s: AudioStream | VideoStream, audioOnly: boolean): Playback
 const hlsSource = (streams: Streams): PlaybackSource | null =>
   streams.hls ? { kind: 'hls', url: streams.hls } : null;
 
-const familyOf = (mime: string): string => mime.split('/')[1]?.split(';')[0] ?? mime;
+export const familyOf = (mime: string): string => mime.split('/')[1]?.split(';')[0] ?? mime;
 
 /** Groups playable streams by container family (mp4, webm…). */
-function byFamily<T extends { mimeType: string }>(playable: T[]): T[][] {
+export function byFamily<T extends { mimeType: string }>(playable: T[]): T[][] {
   const families = [...new Set(playable.map((s) => familyOf(s.mimeType)))];
   return families.map((f) => playable.filter((s) => familyOf(s.mimeType) === f));
 }
 
-const playableAudio = (streams: Streams, canPlay: CanPlay): AudioStream[] =>
+export const playableAudio = (streams: Streams, canPlay: CanPlay): AudioStream[] =>
   streams.audioStreams.filter((a) => canPlay(a.mimeType, a.codec));
 const playableVideo = (streams: Streams, canPlay: CanPlay): VideoStream[] =>
   streams.videoStreams.filter((v) => isMuxedHd(v) && canPlay(v.mimeType, v.codec));
@@ -83,7 +86,8 @@ const compact = (list: (PlaybackSource | null)[]): PlaybackSource[] =>
 
 /**
  * Every way to play the item, best first. The engine tries them in order: a browser that
- * claims a codec but cannot decode it (Linux Firefox + AAC) falls through to the next family.
+ * claims a codec but cannot decode it (Linux Firefox + AAC), or an HLS manifest without CORS
+ * for hls.js (YouTube's), falls through to the next candidate.
  */
 export function rankSources({
   streams,
@@ -93,7 +97,12 @@ export function rankSources({
   const hls = hlsSource(streams);
   if (streams.livestream) return compact([hls]);
   if (!videoMode) return compact([...audioCandidates(streams, canPlay), hls]);
-  return compact([hls, ...videoCandidates(streams, canPlay), ...audioCandidates(streams, canPlay)]);
+  return compact([
+    hls,
+    ...composedCandidates(streams, canPlay),
+    ...videoCandidates(streams, canPlay),
+    ...audioCandidates(streams, canPlay),
+  ]);
 }
 
 export function selectSource(input: SelectionInput): PlaybackSource | null {

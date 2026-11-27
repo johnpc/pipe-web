@@ -30,3 +30,18 @@ Feature: Full player
     And I choose "Sleep: End of episode" in "Sleep timer"
     Then the "Sleep timer" selection is "-1"
     And the "Playback speed" selection is "1.5"
+
+  Scenario: Separate video-only and audio tracks play together as a picture
+    Given pipe is set up with the fixture instance
+    When I open "/watch/composed-tracks"
+    And I click "Play"
+    Then the player phase becomes "playing"
+    And playback passes 1 seconds
+    When I open the player
+    And I click "Video"
+    Then the video surface is in "video" mode
+    And the player phase becomes "playing"
+    And the video is rendering frames
+    And playback passes 2 seconds
+    And the player reports no error
+

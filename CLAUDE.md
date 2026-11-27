@@ -138,3 +138,12 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   restored session shows the catalogue duration until the media loads. Playwright WebKit on
   the Mac mini cannot reach LAN hosts ("Internet connection appears to be offline"), so the
   deployed-app tour runs on Chromium there; WebKit/Firefox are covered against localhost.
+- **2026-11-27** Video mode on real instances. YouTube offers most videos only as separate
+  video-only and audio tracks, and its HLS manifest has no CORS, so hls.js cannot use it (Safari
+  plays it natively). The engine therefore ranks a **composed** source — a ≤720p video-only
+  track in the `<video>` plus the audio track in a hidden `<audio>` sidecar that follows
+  play/pause/seek/rate and snaps drift over 0.3 s (`engine/composedSidecar.ts`, the web
+  twin of pipe's AVMutableComposition) — right after HLS and before muxed files. The demo
+  library's HLS master used to list its audio-only variant first (black video in Safari); fixed
+  in johnpc/pipe#82 and redeployed. `scripts/verify-real-video.mjs` proves frames + PiP against a
+  real instance in Chromium; Safari is verified by hand (Playwright WebKit has no LAN/network here).

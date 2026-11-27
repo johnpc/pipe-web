@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createSidecar } from './composedSidecar';
 import { createWebPlayerEngine } from './webPlayerEngine';
 
 function element(): HTMLMediaElement {
@@ -112,5 +113,39 @@ describe('webPlayerEngine audio prefs and frames', () => {
       { startAt: 0, rate: 1, autoplay: true },
     );
     expect(el.src).toBe('https://m/a.m4a#x');
+  });
+});
+
+describe('webPlayerEngine composed sources', () => {
+  it('plays the picture muted and the audio in the sidecar, forwarding volume and mute', () => {
+    const el = document.createElement('video');
+    el.load = vi.fn();
+    const audio = document.createElement('audio');
+    audio.load = vi.fn();
+    const engine = createWebPlayerEngine({
+      element: el,
+      sidecar: (video) => createSidecar(video, () => audio),
+    });
+    engine.load(
+      { kind: 'composed', url: 'https://m/v.mp4', audioUrl: 'https://m/a.m4a', mimeType: 'video/mp4' },
+      { startAt: 0, rate: 1, autoplay: true },
+    );
+    expect(el.src).toBe('https://m/v.mp4');
+    expect(el.muted).toBe(true);
+    expect(audio.src).toBe('https://m/a.m4a');
+    engine.setVolume(0.5);
+    engine.setMuted(true);
+    expect(audio.volume).toBe(0.5);
+    expect(audio.muted).toBe(true);
+    expect(el.muted).toBe(true);
+    engine.load(
+      { kind: 'progressive', url: 'https://m/a.m4a', mimeType: 'audio/mp4', audioOnly: true },
+      { startAt: 0, rate: 1, autoplay: true },
+    );
+    expect(el.muted).toBe(false);
+    expect(audio.getAttribute('src')).toBeNull();
+    engine.setMuted(true);
+    expect(el.muted).toBe(true);
+    engine.stop();
   });
 });

@@ -57,11 +57,14 @@ function fakeClock(): () => number {
   return () => (now += 1000);
 }
 
-function fakeDeps(over: HarnessOptions): Pick<ControllerDeps, 'settings' | 'sponsors' | 'now' | 'canPlay'> {
+function fakeDeps(
+  over: HarnessOptions,
+): Pick<ControllerDeps, 'settings' | 'sponsors' | 'now' | 'canPlay' | 'defer'> {
   return {
     settings: () => ({ ...DEFAULT_SETTINGS, instance: 'https://i', ...over.settings }),
     sponsors: async () => over.segments ?? [],
     now: fakeClock(),
+    defer: (fn) => fn(),
     ...(over.canPlay ? { canPlay: over.canPlay } : {}),
   };
 }

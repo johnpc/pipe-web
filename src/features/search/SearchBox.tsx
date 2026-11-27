@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { IconButton } from '../../core/ui/Button';
 import { Icon } from '../../core/ui/Icon';
 
@@ -11,6 +11,8 @@ export interface SearchBoxProps {
 }
 
 export function SearchBox({ value, onChange, onSubmit, suggestions, onPick }: SearchBoxProps): ReactNode {
+  // Suggestions drop down only while the field has focus, so they never sit over the results.
+  const [focused, setFocused] = useState(false);
   return (
     <form
       role="search"
@@ -32,6 +34,11 @@ export function SearchBox({ value, onChange, onSubmit, suggestions, onPick }: Se
           className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none focus-visible:outline-none"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => window.setTimeout(() => setFocused(false), 120)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setFocused(false);
+          }}
         />
         {value ? (
           <IconButton
@@ -43,7 +50,7 @@ export function SearchBox({ value, onChange, onSubmit, suggestions, onPick }: Se
           />
         ) : null}
       </div>
-      {suggestions.length > 0 ? (
+      {focused && suggestions.length > 0 ? (
         <ul
           className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-line bg-surface shadow-float"
           data-testid="suggestions"
