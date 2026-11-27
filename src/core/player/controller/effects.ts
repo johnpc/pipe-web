@@ -5,7 +5,7 @@ import { describeError } from '../../api/client';
 import type { SponsorSegment, StreamResponse } from '../../api/types';
 import { resumeSeconds } from '../../library/library';
 import type { LifecycleEffect, LifecycleEvent } from '../domain/lifecycle';
-import { selectSource, type PlaybackSource } from '../domain/streamSelection';
+import { rankSources, type PlaybackSource } from '../domain/streamSelection';
 import type { ControllerDeps } from './deps';
 import type { PlayerSnapshot } from './playerState';
 
@@ -30,12 +30,8 @@ const stale = (ctx: EffectContext, generation: number): boolean =>
 const fail = (ctx: EffectContext, generation: number, message: string): void =>
   ctx.dispatch({ type: 'resolveFailed', generation, message });
 
-function sourceFor(
-  deps: ControllerDeps,
-  snap: PlayerSnapshot,
-  streams: StreamResponse,
-): PlaybackSource | null {
-  return selectSource({
+function sourcesFor(deps: ControllerDeps, snap: PlayerSnapshot, streams: StreamResponse): PlaybackSource[] {
+  return rankSources({
     streams,
     videoMode: snap.videoMode,
     ...(deps.canPlay ? { canPlay: deps.canPlay } : {}),
@@ -55,12 +51,13 @@ function begin(
 ): void {
   const { deps, state } = ctx;
   const snap = state.get();
-  const source = sourceFor(deps, snap, streams);
+  const [source, ...fallbacks] = sourcesFor(deps, snap, streams);
   if (!source) return fail(ctx, effect.generation, 'This video has no playable stream');
   const startAt = startAtFor(deps, snap, effect.item.videoId);
   state.set((s) => ({
     ...s,
     sponsorSegments: segments,
+    fallbacks,
     duration: streams.duration,
     currentTime: startAt,
     error: null,

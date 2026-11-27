@@ -41,8 +41,17 @@ Then('the mini player shows {string}', async ({ world }, title: string) => {
     title,
   );
 });
+// A failed phase carries its reason so a CI log says WHY, not just "failed".
 Then('the player phase becomes {string}', async ({ world }, phase: string) =>
-  expect.poll(async () => (await world.player()).phase, { timeout: 15_000 }).toBe(phase),
+  expect
+    .poll(
+      async () => {
+        const p = await world.player();
+        return p.phase === 'failed' && phase !== 'failed' ? `failed: ${p.error ?? 'unknown'}` : p.phase;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(phase),
 );
 Then('the player title is {string}', async ({ world }, title: string) =>
   expect.poll(async () => (await world.player()).title).toBe(title),

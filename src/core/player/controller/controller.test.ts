@@ -13,6 +13,7 @@ describe('PlayerController', () => {
       url: 'https://m/a.m4a',
       mimeType: 'audio/mp4',
       audioOnly: true,
+      bitrate: 128,
     });
     expect(engine.calls).toContain('play');
     expect(controller.state.get().lifecycle.phase.kind).toBe('buffering');
@@ -117,8 +118,9 @@ describe('PlayerController', () => {
     await flush();
     expect(controller.state.get().error).toBe('This video has no playable stream');
   });
-  it('engine errors become load failures', async () => {
-    const { controller, engine, flush } = harness();
+  it('engine errors become load failures once every source family has been tried', async () => {
+    const { controller, engine, resolve, flush } = harness();
+    resolve.mockResolvedValue(streams({ hls: null }));
     controller.playNow([item('a')]);
     await flush();
     engine.emit({ type: 'error', message: 'decode' });

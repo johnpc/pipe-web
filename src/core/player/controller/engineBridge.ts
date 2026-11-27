@@ -3,6 +3,7 @@
 import type { EngineEvent } from '../engine/PlayerEngine';
 import type { LifecycleEvent } from '../domain/lifecycle';
 import type { PlaybackPhase } from '../domain/phase';
+import type { PlaybackSource } from '../domain/streamSelection';
 import { onTime, type TickContext } from './progress';
 
 export interface BridgeContext extends TickContext {
@@ -24,10 +25,25 @@ function onEnded(ctx: BridgeContext): void {
   ctx.dispatch({ type: 'ended', reached: s.currentTime, expected: s.duration });
 }
 
+/** Loads the next candidate at the current position and keeps the rest. */
+function loadFallback(ctx: BridgeContext, next: PlaybackSource, rest: PlaybackSource[]): void {
+  const s = ctx.state.get();
+  ctx.state.set((p) => ({ ...p, fallbacks: rest }));
+  ctx.deps.engine.load(next, { startAt: s.currentTime, rate: s.rate, autoplay: true });
+  void ctx.deps.engine.play().catch(() => undefined);
+}
+
+/** A decode/network error on one source: try the next container family before giving up. */
+function onError(ctx: BridgeContext, message: string): void {
+  const [next, ...rest] = ctx.state.get().fallbacks;
+  if (next) loadFallback(ctx, next, rest);
+  else ctx.dispatch({ type: 'loadFailed', message });
+}
+
 /** Events that only mean something while an item is loaded. */
 function whileActive(ctx: BridgeContext, e: ActiveEvent): void {
   if (e.type === 'ended') onEnded(ctx);
-  else if (e.type === 'error') ctx.dispatch({ type: 'loadFailed', message: e.message });
+  else if (e.type === 'error') onError(ctx, e.message);
   else onTime(ctx, e.currentTime, e.duration);
 }
 

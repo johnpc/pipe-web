@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestAudio, bestMuxedVideo, selectSource } from './streamSelection';
+import { bestAudio, bestMuxedVideo, rankSources, selectSource } from './streamSelection';
 
 const audio = [
   { url: 'a-low', bitrate: 64, mimeType: 'audio/mp4' },
@@ -49,6 +49,7 @@ describe('streamSelection', () => {
       url: 'a-hi',
       mimeType: 'audio/mp4',
       audioOnly: true,
+      bitrate: 128,
     });
     expect(
       selectSource({ streams: { hls: 'h', audioStreams: [], videoStreams: video }, videoMode: false }),
@@ -82,5 +83,34 @@ describe('streamSelection', () => {
         videoMode: false,
       }),
     ).toBeNull();
+  });
+  it('ranks one candidate per container family, best first, then HLS', () => {
+    const both = [
+      { url: 'a-mp4', bitrate: 128, mimeType: 'audio/mp4', codec: 'mp4a.40.2' },
+      { url: 'a-mp4-lo', bitrate: 64, mimeType: 'audio/mp4', codec: 'mp4a.40.2' },
+      { url: 'a-webm', bitrate: 96, mimeType: 'audio/webm', codec: 'opus' },
+    ];
+    const ranked = rankSources({
+      streams: { hls: 'h', audioStreams: both, videoStreams: [] },
+      videoMode: false,
+      canPlay: () => true,
+    });
+    expect(ranked.map((r) => r.url)).toEqual(['a-mp4', 'a-webm', 'h']);
+    const videos = [
+      { url: 'v-mp4', quality: '720p', mimeType: 'video/mp4', codec: 'avc1', videoOnly: false },
+      { url: 'v-webm', quality: '480p', mimeType: 'video/webm', codec: 'vp9', videoOnly: false },
+    ];
+    const video = rankSources({
+      streams: { hls: null, audioStreams: both, videoStreams: videos },
+      videoMode: true,
+      canPlay: () => true,
+    });
+    expect(video.map((r) => r.url)).toEqual(['v-mp4', 'v-webm', 'a-mp4', 'a-webm']);
+    expect(
+      rankSources({
+        streams: { hls: null, audioStreams: [], videoStreams: [], livestream: true },
+        videoMode: true,
+      }),
+    ).toEqual([]);
   });
 });

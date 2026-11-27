@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { harness, item } from './testHarness';
+import { harness, item, streams } from './testHarness';
 
 describe('PlayerController queue, persistence, sponsors, sleep', () => {
   it('enqueue and playNext start playback on an empty queue only', async () => {
@@ -95,5 +95,31 @@ describe('PlayerController volume', () => {
     expect(restored.controller.state.get()).toMatchObject({ volume: 0.4, muted: true });
     expect(restored.engine.calls).toEqual(expect.arrayContaining(['volume:0.4', 'muted:true', 'rate:1']));
     expect(restored.controller.videoFrames()).toBe(0);
+  });
+});
+
+describe('PlayerController codec fallback', () => {
+  it('tries the next container family when the engine cannot decode the first', async () => {
+    const { controller, engine, resolve, flush } = harness({ canPlay: () => true });
+    resolve.mockResolvedValue(
+      streams({
+        hls: null,
+        audioStreams: [
+          { url: 'https://m/a.m4a', bitrate: 128, mimeType: 'audio/mp4', codec: 'mp4a.40.2' },
+          { url: 'https://m/a.webm', bitrate: 96, mimeType: 'audio/webm', codec: 'opus' },
+        ],
+      }),
+    );
+    controller.playNow([item('a')]);
+    await flush();
+    expect(engine.loads.map((l) => l.source.url)).toEqual(['https://m/a.m4a']);
+    engine.emit({ type: 'error', message: 'decode' });
+    expect(engine.loads.map((l) => l.source.url)).toEqual(['https://m/a.m4a', 'https://m/a.webm']);
+    expect(controller.state.get().lifecycle.phase.kind).toBe('buffering');
+    engine.emit({ type: 'playing' });
+    expect(controller.state.get().lifecycle.phase.kind).toBe('playing');
+    engine.emit({ type: 'error', message: 'decode' });
+    await flush();
+    expect(resolve).toHaveBeenCalledTimes(2);
   });
 });

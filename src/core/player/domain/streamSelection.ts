@@ -3,7 +3,8 @@
 import type { AudioStream, StreamResponse, VideoStream } from '../../api/types';
 
 export type PlaybackSource =
-  { kind: 'hls'; url: string } | { kind: 'progressive'; url: string; mimeType: string; audioOnly: boolean };
+  | { kind: 'hls'; url: string }
+  | { kind: 'progressive'; url: string; mimeType: string; audioOnly: boolean; bitrate?: number };
 
 export interface SelectionInput {
   streams: Pick<StreamResponse, 'hls' | 'audioStreams' | 'videoStreams' | 'livestream'>;
@@ -44,28 +45,57 @@ const progressive = (s: AudioStream | VideoStream, audioOnly: boolean): Playback
   url: s.url,
   mimeType: s.mimeType,
   audioOnly,
+  ...('bitrate' in s ? { bitrate: s.bitrate } : {}),
 });
-
-function audioSource(streams: Streams, canPlay: CanPlay): PlaybackSource | null {
-  const a = bestAudio(streams.audioStreams, canPlay);
-  return a ? progressive(a, true) : null;
-}
-
-function videoSource(streams: Streams, canPlay: CanPlay): PlaybackSource | null {
-  const v = bestMuxedVideo(streams.videoStreams, canPlay);
-  return v ? progressive(v, false) : null;
-}
 
 const hlsSource = (streams: Streams): PlaybackSource | null =>
   streams.hls ? { kind: 'hls', url: streams.hls } : null;
 
-export function selectSource({
+const familyOf = (mime: string): string => mime.split('/')[1]?.split(';')[0] ?? mime;
+
+/** Groups playable streams by container family (mp4, webm…). */
+function byFamily<T extends { mimeType: string }>(playable: T[]): T[][] {
+  const families = [...new Set(playable.map((s) => familyOf(s.mimeType)))];
+  return families.map((f) => playable.filter((s) => familyOf(s.mimeType) === f));
+}
+
+const playableAudio = (streams: Streams, canPlay: CanPlay): AudioStream[] =>
+  streams.audioStreams.filter((a) => canPlay(a.mimeType, a.codec));
+const playableVideo = (streams: Streams, canPlay: CanPlay): VideoStream[] =>
+  streams.videoStreams.filter((v) => isMuxedHd(v) && canPlay(v.mimeType, v.codec));
+
+/** One candidate per container family, best first — the fallbacks if the first fails to decode. */
+function audioCandidates(streams: Streams, canPlay: CanPlay): PlaybackSource[] {
+  const best = byFamily(playableAudio(streams, canPlay)).map((group) => bestAudio(group, canPlay));
+  return compact(best.map((a) => (a ? progressive(a, true) : null))).sort(byBitrateDesc);
+}
+
+function videoCandidates(streams: Streams, canPlay: CanPlay): PlaybackSource[] {
+  const best = byFamily(playableVideo(streams, canPlay)).map((group) => bestMuxedVideo(group, canPlay));
+  return compact(best.map((v) => (v ? progressive(v, false) : null)));
+}
+
+const bitrateOf = (s: PlaybackSource): number => (s.kind === 'progressive' ? (s.bitrate ?? 0) : 0);
+const byBitrateDesc = (a: PlaybackSource, b: PlaybackSource): number => bitrateOf(b) - bitrateOf(a);
+
+const compact = (list: (PlaybackSource | null)[]): PlaybackSource[] =>
+  list.filter((x): x is PlaybackSource => x !== null);
+
+/**
+ * Every way to play the item, best first. The engine tries them in order: a browser that
+ * claims a codec but cannot decode it (Linux Firefox + AAC) falls through to the next family.
+ */
+export function rankSources({
   streams,
   videoMode,
   canPlay = defaultCanPlay,
-}: SelectionInput): PlaybackSource | null {
+}: SelectionInput): PlaybackSource[] {
   const hls = hlsSource(streams);
-  if (streams.livestream) return hls;
-  if (!videoMode) return audioSource(streams, canPlay) ?? hls;
-  return hls ?? videoSource(streams, canPlay) ?? audioSource(streams, canPlay);
+  if (streams.livestream) return compact([hls]);
+  if (!videoMode) return compact([...audioCandidates(streams, canPlay), hls]);
+  return compact([hls, ...videoCandidates(streams, canPlay), ...audioCandidates(streams, canPlay)]);
+}
+
+export function selectSource(input: SelectionInput): PlaybackSource | null {
+  return rankSources(input)[0] ?? null;
 }
