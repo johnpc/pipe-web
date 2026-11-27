@@ -3,12 +3,15 @@ import { PLAYBACK_RATES } from '../../core/settings/settings';
 import { SLEEP_CHOICES, sleepLabel } from '../../core/player/domain/sleepTimer';
 import { usePlayer } from '../../core/player/react/usePlayer';
 import { Icon } from '../../core/ui/Icon';
+import { useLayout } from '../../core/ui/useMediaQuery';
 import { usePictureInPicture } from './usePictureInPicture';
+import { VolumeControl } from './VolumeControl';
 
 /** Audio/video, speed, sleep timer and picture-in-picture — pipe's player mode controls. */
 export function PlayerOptions(): ReactNode {
   const { controller, snapshot } = usePlayer();
   const pip = usePictureInPicture(controller.element);
+  const desktop = useLayout() === 'desktop';
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 text-sm" data-testid="player-options">
       <div
@@ -65,16 +68,17 @@ export function PlayerOptions(): ReactNode {
           ))}
         </select>
       </label>
-      {pip.supported && snapshot.videoMode ? (
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 hover:bg-surface-2"
-          onClick={pip.toggle}
-        >
-          <Icon name="pip" size={16} />
-          {pip.active ? 'Exit PiP' : 'Picture in Picture'}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 hover:bg-surface-2 disabled:opacity-40"
+        onClick={pip.toggle}
+        disabled={!pip.supported || !snapshot.videoMode}
+        title={pip.supported ? undefined : 'Picture in Picture is not available in this browser'}
+      >
+        <Icon name="pip" size={16} />
+        {pip.active ? 'Exit PiP' : 'Picture in Picture'}
+      </button>
+      {desktop ? <VolumeControl /> : null}
     </div>
   );
 }

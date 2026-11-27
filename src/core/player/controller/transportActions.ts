@@ -15,6 +15,8 @@ export interface TransportActions {
   setRate(rate: number): void;
   setVideoMode(video: boolean): void;
   setSleep(minutes: number): void;
+  setVolume(volume: number): void;
+  setMuted(muted: boolean): void;
 }
 
 interface TransportCtx {
@@ -55,6 +57,17 @@ function setVideoMode(ctx: TransportCtx, video: boolean): void {
   if (item && s.lifecycle.phase.kind !== 'idle') ctx.load(item, s.currentTime);
 }
 
+function setVolume(ctx: TransportCtx, volume: number): void {
+  const v = Math.min(1, Math.max(0, volume));
+  ctx.deps.engine.setVolume(v);
+  ctx.state.set((s) => ({ ...s, volume: v }));
+}
+
+function setMuted(ctx: TransportCtx, muted: boolean): void {
+  ctx.deps.engine.setMuted(muted);
+  ctx.state.set((s) => ({ ...s, muted }));
+}
+
 function setSleep(ctx: TransportCtx, minutes: number): void {
   ctx.state.set((s) => ({ ...s, sleep: startSleep(minutes, nowOf(ctx.deps)) }));
 }
@@ -74,5 +87,7 @@ export function createTransportActions(
     setRate: (rate) => setRate(ctx, rate),
     setVideoMode: (video) => setVideoMode(ctx, video),
     setSleep: (minutes) => setSleep(ctx, minutes),
+    setVolume: (volume) => setVolume(ctx, volume),
+    setMuted: (muted) => setMuted(ctx, muted),
   };
 }

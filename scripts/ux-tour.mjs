@@ -7,6 +7,7 @@
 import { chromium, firefox, webkit } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -113,7 +114,24 @@ async function tour(browser, vp) {
   void t;
   await ctx.close();
   const video = await page.video()?.path();
-  return { viewport: vp, shots, video, timings, log };
+  return { viewport: vp, shots, video, contactSheet: contactSheet(video, dir), timings, log };
+}
+
+/** One frame per second of the recording, tiled, so a reviewer sees the motion at a glance (needs ffmpeg). */
+function contactSheet(video, dir) {
+  if (!video) return null;
+  const out = join(dir, 'contact-sheet.png');
+  const r = spawnSync('ffmpeg', [
+    '-loglevel',
+    'error',
+    '-y',
+    '-i',
+    video,
+    '-vf',
+    'fps=1,scale=iw/2:-1,tile=6x4',
+    out,
+  ]);
+  return r.status === 0 ? out : null;
 }
 
 const browser = await ENGINE.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });

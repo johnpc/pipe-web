@@ -17,7 +17,7 @@ export function SavedScreen(): ReactNode {
   const controller = usePlayerController();
   return (
     <>
-      <PageHeader title="Saved">
+      <PageHeader title="Saved" top>
         {items.length > 0 ? (
           <Button variant="primary" icon="play" onClick={() => controller.playNow(items)}>
             Play all
@@ -31,7 +31,7 @@ export function SavedScreen(): ReactNode {
             {lists.map((p) => (
               <li key={p.id} className="w-40 shrink-0">
                 <Link to={`/playlist/${p.id}`} className="block">
-                  <Thumb src={p.thumbnail} />
+                  <Thumb src={p.thumbnail} eager />
                   <span className="mt-1 line-clamp-2 text-xs font-medium">{p.name}</span>
                 </Link>
               </li>

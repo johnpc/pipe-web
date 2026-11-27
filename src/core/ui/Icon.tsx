@@ -19,7 +19,7 @@ const PATHS = {
   chevronLeft: 'M15 18l-6-6 6-6',
   chevronRight: 'M9 18l6-6-6-6',
   close: 'M18 6L6 18M6 6l12 12',
-  more: 'M12 5h.01M12 12h.01M12 19h.01',
+  more: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   queue: 'M4 6h12M4 12h12M4 18h8M19 15v6M16 18h6',
   plus: 'M12 5v14M5 12h14',
   check: 'M20 6L9 17l-5-5',
@@ -35,6 +35,8 @@ const PATHS = {
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   comment: 'M21 12a8 8 0 0 1-8 8H6l-3 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z',
   pipe: 'M4 10h5v4H4zM9 8h6v8H9zM15 10h5v4h-5z',
+  volume: 'M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14',
+  volumeOff: 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

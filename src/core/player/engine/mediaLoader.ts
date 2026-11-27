@@ -52,9 +52,15 @@ function hlsSlot(): HlsSlot {
 const needsHlsJs = (el: HTMLMediaElement, deps: HlsDeps): boolean =>
   !(deps.nativeHls ?? canPlayNativeHls)(el) && (deps.mse ?? hlsSupported)();
 
+/** A media fragment (#t=) starts progressive playback at the offset without a post-metadata seek race. */
+export function withStart(url: string, startAt: number): string {
+  if (startAt <= 0) return url;
+  return `${url.split('#')[0]}#t=${Math.floor(startAt)}`;
+}
+
 function progressive(ctx: LoaderCtx, url: string, startAt: number): void {
   ctx.startFrom(startAt);
-  ctx.el.src = url;
+  ctx.el.src = withStart(url, startAt);
   ctx.el.load();
 }
 

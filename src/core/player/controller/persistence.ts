@@ -8,6 +8,8 @@ export interface PersistedPlayer {
   videoMode: boolean;
   rate: number;
   position: number;
+  volume: number;
+  muted: boolean;
 }
 
 export const PLAYER_KEY = 'pipe.player';
@@ -27,6 +29,8 @@ function parsePersisted(raw: unknown): PersistedPlayer | null {
     videoMode: r.videoMode === true,
     rate: positiveOr(r.rate, 1),
     position: numberOr(r.position, 0),
+    volume: Math.min(1, Math.max(0, numberOr(r.volume, 1))),
+    muted: r.muted === true,
   };
 }
 
@@ -36,6 +40,8 @@ export const EMPTY_PERSISTED: PersistedPlayer = {
   videoMode: false,
   rate: 1,
   position: 0,
+  volume: 1,
+  muted: false,
 };
 
 export function playerKv(storage?: Storage): Kv<PersistedPlayer> {

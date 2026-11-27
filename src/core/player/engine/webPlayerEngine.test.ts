@@ -19,7 +19,7 @@ describe('webPlayerEngine', () => {
       { kind: 'progressive', url: 'https://m/a.m4a', mimeType: 'audio/mp4', audioOnly: true },
       { startAt: 12, rate: 1.5, autoplay: true },
     );
-    expect(el.src).toBe('https://m/a.m4a');
+    expect(el.src).toBe('https://m/a.m4a#t=12');
     expect(el.playbackRate).toBe(1.5);
     Object.defineProperty(el, 'duration', { value: 100, configurable: true });
     el.dispatchEvent(new Event('loadedmetadata'));
@@ -79,5 +79,38 @@ describe('webPlayerEngine', () => {
     const engine = createWebPlayerEngine({ element: el });
     engine.load({ kind: 'hls', url: 'https://m/x.m3u8' }, { startAt: 0, rate: 1, autoplay: true });
     expect(el.src).toBe('https://m/x.m3u8');
+  });
+});
+
+describe('webPlayerEngine audio prefs and frames', () => {
+  it('clamps volume, mutes, counts frames when the browser can', () => {
+    const el = document.createElement('video');
+    el.load = vi.fn();
+    const engine = createWebPlayerEngine({ element: el });
+    engine.setVolume(2);
+    expect(el.volume).toBe(1);
+    engine.setMuted(true);
+    expect(el.muted).toBe(true);
+    expect(engine.videoFrames()).toBe(-1);
+    Object.defineProperty(el, 'getVideoPlaybackQuality', {
+      value: () => ({ totalVideoFrames: 12 }),
+      configurable: true,
+    });
+    expect(engine.videoFrames()).toBe(12);
+  });
+  it('starts progressive media at a fragment offset', () => {
+    const el = document.createElement('video');
+    el.load = vi.fn();
+    const engine = createWebPlayerEngine({ element: el, nativeHls: () => false, mse: () => false });
+    engine.load(
+      { kind: 'progressive', url: 'https://m/a.m4a', mimeType: 'audio/mp4', audioOnly: true },
+      { startAt: 12.6, rate: 1, autoplay: true },
+    );
+    expect(el.src).toBe('https://m/a.m4a#t=12');
+    engine.load(
+      { kind: 'progressive', url: 'https://m/a.m4a#x', mimeType: 'audio/mp4', audioOnly: true },
+      { startAt: 0, rate: 1, autoplay: true },
+    );
+    expect(el.src).toBe('https://m/a.m4a#x');
   });
 });

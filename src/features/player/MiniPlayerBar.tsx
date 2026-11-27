@@ -28,7 +28,7 @@ export function MiniPlayerBar(): ReactNode {
           onClick={() => playerSheet.set('expanded')}
           aria-label="Open player"
         >
-          <Thumb src={item.thumbnail} className="w-14" />
+          <Thumb src={item.thumbnail} className="w-14" eager />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium" data-testid="mini-title">
               {item.title}

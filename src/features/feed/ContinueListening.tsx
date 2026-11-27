@@ -24,6 +24,7 @@ export function ContinueListening(): ReactNode {
               <button type="button" className="w-full text-left" onClick={() => actions.play(item)}>
                 <Thumb
                   src={item.thumbnail}
+                  eager
                   duration={item.duration}
                   progress={p ? p.seconds / Math.max(1, p.duration) : 0}
                 />

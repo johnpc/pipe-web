@@ -1,7 +1,6 @@
 // Pure feed arrangement (port of pipe's FeedLoader.arrange + FeedLogic):
 // merge every followed channel's uploads, newest first, optionally hiding watched.
-import type { Position } from '../../core/library/models';
-import type { MediaItem } from '../../core/library/models';
+import { premiereOf, type MediaItem, type Position } from '../../core/library/models';
 
 export type FeedSort = 'newest' | 'oldest' | 'channel';
 
@@ -37,9 +36,14 @@ export function arrangeFeed(
   return [...visible].sort(COMPARATORS[sort]);
 }
 
-/** Live and upcoming items are shown in their own section, ahead of the uploads (pipe #78). */
+const isLiveOrUpcoming = (i: MediaItem): boolean => i.isLive || premiereOf(i) !== null;
+
+/** Live streams and upcoming premieres share one section ahead of the uploads (pipe #78). */
 export function splitLive(items: MediaItem[]): { live: MediaItem[]; uploads: MediaItem[] } {
-  return { live: items.filter((i) => i.isLive), uploads: items.filter((i) => !i.isLive) };
+  return {
+    live: items.filter(isLiveOrUpcoming),
+    uploads: items.filter((i) => !isLiveOrUpcoming(i)),
+  };
 }
 
 export const FEED_SORTS: { value: FeedSort; label: string }[] = [

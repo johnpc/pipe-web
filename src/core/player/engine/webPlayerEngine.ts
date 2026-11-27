@@ -16,7 +16,16 @@ function prepare(el: HTMLMediaElement): void {
   el.setAttribute('playsinline', '');
   el.className = 'pipe-media';
   el.preload = 'metadata';
-  el.crossOrigin = 'anonymous';
+}
+
+interface FrameCounting {
+  getVideoPlaybackQuality?: () => { totalVideoFrames: number };
+}
+
+/** Decoded frames via the Media Playback Quality API; −1 where unsupported. */
+export function decodedFrames(el: HTMLMediaElement): number {
+  const q = (el as FrameCounting).getVideoPlaybackQuality;
+  return typeof q === 'function' ? q.call(el).totalVideoFrames : -1;
 }
 
 /** Mirrors the element's events onto the engine's listeners. */
@@ -50,6 +59,13 @@ export function createWebPlayerEngine(deps: WebEngineDeps = {}): PlayerEngine {
     setRate: (rate) => {
       el.playbackRate = rate;
     },
+    setVolume: (volume) => {
+      el.volume = Math.min(1, Math.max(0, volume));
+    },
+    setMuted: (muted) => {
+      el.muted = muted;
+    },
+    videoFrames: () => decodedFrames(el),
     subscribe: events.subscribe,
   };
 }

@@ -23,9 +23,9 @@ describe('PlayerOptions', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sleep timer' }), '0');
     expect(controller.state.get().sleep.kind).toBe('off');
   });
-  it('offers picture-in-picture only when the element supports it and video is showing', async () => {
+  it('keeps the picture-in-picture slot, enabled only when supported and video is showing', async () => {
     const { controller, engine, flush } = renderApp(<PlayerOptions />);
-    expect(screen.queryByRole('button', { name: /Picture in Picture/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Picture in Picture/ })).toBeDisabled();
     const request = vi.fn(async () => undefined);
     Object.assign(engine.element, { requestPictureInPicture: request });
     await act(async () => {

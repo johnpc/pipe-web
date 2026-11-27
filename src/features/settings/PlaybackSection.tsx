@@ -1,23 +1,21 @@
 import type { ReactNode } from 'react';
 import { PLAYBACK_RATES } from '../../core/settings/settings';
 import { useSettings } from '../../core/settings/useSettings';
+import { Select } from '../../core/ui/Select';
 import { Row, Section, Toggle } from './SettingsParts';
-
-const select = 'rounded-lg border border-line bg-surface px-2 py-1 text-sm';
 
 function ModeRow(): ReactNode {
   const { settings, update } = useSettings();
   return (
     <Row label="Start items as">
-      <select
+      <Select
         aria-label="Default playback mode"
-        className={select}
         value={settings.videoMode ? 'video' : 'audio'}
         onChange={(e) => update({ videoMode: e.target.value === 'video' })}
       >
         <option value="audio">Audio</option>
         <option value="video">Video</option>
-      </select>
+      </Select>
     </Row>
   );
 }
@@ -26,9 +24,8 @@ function SpeedRow(): ReactNode {
   const { settings, update } = useSettings();
   return (
     <Row label="Default speed">
-      <select
+      <Select
         aria-label="Default playback speed"
-        className={select}
         value={settings.playbackRate}
         onChange={(e) => update({ playbackRate: Number(e.target.value) })}
       >
@@ -37,7 +34,7 @@ function SpeedRow(): ReactNode {
             {r}×
           </option>
         ))}
-      </select>
+      </Select>
     </Row>
   );
 }

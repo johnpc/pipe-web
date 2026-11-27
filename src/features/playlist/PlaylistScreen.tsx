@@ -20,7 +20,7 @@ function PlaylistBody({ id }: { id: string }): ReactNode {
           <div data-testid="playlist">
             <PageHeader title={p.name} back={back} />
             <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-end">
-              <Thumb src={art} className="w-full sm:w-64" />
+              <Thumb src={art} eager className="w-full sm:w-64" />
               <div className="flex-1">
                 <h2 className="text-xl font-bold">{p.name}</h2>
                 <p className="text-sm text-muted">

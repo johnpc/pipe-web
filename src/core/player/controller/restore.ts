@@ -18,6 +18,8 @@ export function restoreSnapshot(p: PersistedPlayer, deps: ControllerDeps): Playe
     videoMode: p.items.length > 0 ? p.videoMode : deps.settings().videoMode,
     rate: p.items.length > 0 ? p.rate : deps.settings().playbackRate,
     currentTime: p.position,
+    volume: p.volume,
+    muted: p.muted,
     duration: item?.duration ?? 0,
   };
 }

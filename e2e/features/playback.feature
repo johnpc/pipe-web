@@ -28,6 +28,7 @@ Feature: Playback
     And the player phase becomes "paused"
     When I toggle play/pause
     Then the player phase becomes "playing"
+    And the player reports no error
     And playback passes 2 seconds
 
   Scenario: A finished item advances to the next one

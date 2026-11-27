@@ -15,7 +15,7 @@ interface InstanceDraft {
   clear: () => void;
 }
 
-/** The typed URL against the saved one; every action writes both. */
+/** The typed URL against the saved one; every action writes both (Save shows the normalised URL back). */
 function useInstanceDraft(): InstanceDraft {
   const { settings, update } = useSettings();
   const current = settings.instance;
@@ -30,7 +30,7 @@ function useInstanceDraft(): InstanceDraft {
     current,
     canSave: normalized !== '' && normalized !== current,
     setDraft,
-    save: () => update({ instance: normalized }),
+    save: () => choose(normalized),
     useDemo: () => choose(DEMO_INSTANCE),
     clear: () => choose(''),
   };
@@ -68,7 +68,11 @@ export function InstanceSection(): ReactNode {
             Clear
           </Button>
         </div>
-        <p className="text-xs text-muted">{d.current ? `Current: ${d.current}` : 'No instance chosen.'}</p>
+        {d.current === '' ? (
+          <p className="text-xs text-muted">No instance chosen.</p>
+        ) : d.draft !== d.current ? (
+          <p className="text-xs text-muted">Current: {d.current}</p>
+        ) : null}
       </div>
     </Section>
   );

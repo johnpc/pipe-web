@@ -25,15 +25,16 @@ describe('FeedControls', () => {
 });
 
 describe('FeedLists', () => {
-  it('shows one list when nothing is live', () => {
+  it('shows the uploads under their heading when nothing is live', () => {
     renderApp(<FeedLists items={[mediaItem('a'), mediaItem('b')]} />);
     expect(screen.getByRole('list', { name: 'Feed' }).querySelectorAll('li')).toHaveLength(2);
-    expect(screen.queryByRole('heading', { name: 'Uploads' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Latest from channels you follow' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Live & upcoming' })).toBeNull();
   });
   it('puts live items first under their own heading', () => {
     renderApp(<FeedLists items={[mediaItem('l', { isLive: true }), mediaItem('u')]} />);
     expect(screen.getByRole('heading', { name: 'Live & upcoming' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Uploads' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Latest from channels you follow' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Live and upcoming' }).querySelectorAll('li')).toHaveLength(1);
     expect(screen.getByRole('list', { name: 'Feed' }).querySelectorAll('li')).toHaveLength(1);
   });

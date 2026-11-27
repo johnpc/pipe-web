@@ -56,7 +56,7 @@ export function InstanceSetupScreen(): ReactNode {
   const choose = (instance: string): void => update({ instance });
   return (
     <div
-      className="mx-auto flex max-w-md flex-col items-center gap-6 px-6 py-16 text-center"
+      className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-6 px-6 py-10 text-center"
       data-testid="instance-setup"
     >
       <Intro />

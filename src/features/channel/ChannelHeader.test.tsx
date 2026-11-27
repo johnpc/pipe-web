@@ -36,5 +36,28 @@ describe('ChannelHeader', () => {
     expect(container.querySelector('img[src="https://img.test/banner.jpg"]')).not.toBeNull();
     expect(screen.getByText('15.3K subscribers')).toBeInTheDocument();
     expect(screen.queryByText(/SUBSCRIBE FOR A COOKIE/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+  });
+  it('clamps the description as plain text and expands it to rich text on More', async () => {
+    renderApp(
+      <ChannelHeader
+        channel={{ ...fixtures.channel, description: 'Visit https://example.org\nline 2\nline 3\nline 4' }}
+      />,
+    );
+    const clamped = screen.getByText(/Visit https:\/\/example.org/);
+    expect(clamped.tagName).toBe('P');
+    expect(clamped).toHaveClass('line-clamp-3');
+    expect(screen.queryByRole('link', { name: 'https://example.org' })).toBeNull();
+    const more = screen.getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
+    expect(screen.getByRole('link', { name: 'https://example.org' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Less' }));
+    expect(screen.getByText(/Visit https:\/\/example.org/).tagName).toBe('P');
+  });
+  it('needs no toggle for a short description', () => {
+    renderApp(<ChannelHeader channel={{ ...fixtures.channel, description: 'Short.' }} />);
+    expect(screen.getByText('Short.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
   });
 });

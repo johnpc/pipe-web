@@ -8,7 +8,7 @@ Feature: Full player
     When I open the player
     Then the full player is open
     And the now playing title is "Guess What Age Punched You"
-    And I see "Up next"
+    And I see "Queue"
 
   Scenario: Switching to video mode keeps playing from the same place
     Given a video is playing
@@ -17,6 +17,7 @@ Feature: Full player
     And I click "Video"
     Then the video surface is in "video" mode
     And the player phase becomes "playing"
+    And the video is rendering frames
     And playback passes 2 seconds
     When I click "Audio"
     Then the video surface is in "audio" mode

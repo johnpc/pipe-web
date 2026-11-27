@@ -55,21 +55,21 @@ product questions (behaviour, scope, copy).
 `npm run quality` runs them all; CI and the pre-commit hook run the same script (`--fast`
 skips Playwright locally; CI runs every acceptance leg).
 
-| Gate           | Threshold                                                         | Tool                                                                     |
-| -------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Typecheck      | zero errors                                                       | `tsc -b`                                                                 |
-| Lint           | zero findings; `no-explicit-any`, explicit return types           | eslint (typescript-eslint strict)                                        |
-| Format         | clean                                                             | prettier                                                                 |
-| File length    | every logic file under `src/` ≤ 100 logic lines (tests exempt)    | `scripts/check-file-lines.mjs`                                           |
-| Coverage       | ≥ 80% lines of `src/` (`*Screen.tsx`, `main.tsx`, tests excluded) | vitest + v8                                                              |
-| CRAP           | per-function complexity²·(1−cov)³ + complexity ≤ 15               | `scripts/crap-check.mjs`                                                 |
-| Halstead       | per-function difficulty ≤ 20                                      | `scripts/check-halstead.mjs`                                             |
-| Duplication    | threshold 0 (minLines 8, minTokens 70)                            | jscpd                                                                    |
-| e2e mapping    | every `.feature` tag appears in the ci.yml matrix                 | `scripts/check-feature-coverage.mjs`                                     |
-| State machines | `docs/state-machines.md` owners/tests exist, markers match        | `scripts/check-state-machines.mjs`                                       |
-| YouTube-free   | fixture backend and `src/` never mention YouTube hosts            | grep in `scripts/quality.sh`                                             |
-| Build          | green                                                             | `vite build`                                                             |
-| Acceptance     | every scenario passes over the hermetic fake Piped backend        | playwright-bdd (chromium; playback + layouts also on firefox and webkit) |
+| Gate           | Threshold                                                         | Tool                                                                                    |
+| -------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Typecheck      | zero errors                                                       | `tsc -b`                                                                                |
+| Lint           | zero findings; `no-explicit-any`, explicit return types           | eslint (typescript-eslint strict)                                                       |
+| Format         | clean                                                             | prettier                                                                                |
+| File length    | every logic file under `src/` ≤ 100 logic lines (tests exempt)    | `scripts/check-file-lines.mjs`                                                          |
+| Coverage       | ≥ 80% lines of `src/` (`*Screen.tsx`, `main.tsx`, tests excluded) | vitest + v8                                                                             |
+| CRAP           | per-function complexity²·(1−cov)³ + complexity ≤ 15               | `scripts/crap-check.mjs`                                                                |
+| Halstead       | per-function difficulty ≤ 20                                      | `scripts/check-halstead.mjs`                                                            |
+| Duplication    | threshold 0 (minLines 8, minTokens 70)                            | jscpd                                                                                   |
+| e2e mapping    | every `.feature` tag appears in the ci.yml matrix                 | `scripts/check-feature-coverage.mjs`                                                    |
+| State machines | `docs/state-machines.md` owners/tests exist, markers match        | `scripts/check-state-machines.mjs`                                                      |
+| YouTube-free   | fixture backend and `src/` never mention YouTube hosts            | grep in `scripts/quality.sh`                                                            |
+| Build          | green                                                             | `vite build`                                                                            |
+| Acceptance     | every scenario passes over the hermetic fake Piped backend        | playwright-bdd (chromium; playback, layouts and full-player also on firefox and webkit) |
 
 **There is no such thing as a flaky test.** `retries: 0`. A scenario that passes sometimes
 has a race: wait on a real condition (`expect.poll` over `window.pipe.playerState()`), never
@@ -121,3 +121,13 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   server. Playback on hosts without AAC decoders (some Linux Chromium builds) depends on
   the instance also offering WebM/Opus streams — `selectSource` takes a `canPlay` filter
   for that.
+- **2026-11-27** UI/UX judge pass (screenshots + recordings from the Mac mini in three
+  engines) drove: eager hero/row artwork with placeholders, premiere vs live status, phone
+  Settings access, desktop volume control, a stable PiP slot, a "Couldn't play — reason"
+  toast, codec-aware stream choice via `canPlayType` (the fixture backend offers Opus/VP9
+  next to AAC/H.264 so Linux Firefox on CI plays), progressive starts via `#t=` media
+  fragments, and `window.pipe.playerState().videoFrames` so a scenario can prove the
+  picture decodes — a WebKit screenshot of video is black under Playwright, and the
+  fixture HLS master used to list its audio-only variant first, which Safari then kept.
+  Playback-related slices keep three gates: the Chromium suite, the Firefox/WebKit legs,
+  and the visual tour (`node scripts/ux-tour.mjs`) whose artifacts a judge agent reviews.

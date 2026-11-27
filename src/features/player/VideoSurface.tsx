@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { usePlayer } from '../../core/player/react/usePlayer';
 import { Thumb } from '../../core/ui/Thumb';
+import { showsArtwork } from './artwork';
 
 /**
  * Where the picture shows: adopts the engine's <video> while video mode is on;
- * in audio mode shows the artwork instead (the element lives on in MediaMount).
+ * the artwork covers it until a frame can exist (audio mode, restored session, loading).
  */
 export function VideoSurface({ className = '' }: { className?: string }): ReactNode {
   const { controller, snapshot, item } = usePlayer();
@@ -18,15 +19,17 @@ export function VideoSurface({ className = '' }: { className?: string }): ReactN
       document.querySelector('[data-testid="media-mount"]')?.appendChild(controller.element);
     };
   }, [controller, video]);
+  const artwork = showsArtwork(snapshot);
   return (
     <div
       className={`relative overflow-hidden rounded-2xl bg-black ${className}`}
       data-testid="video-surface"
       data-mode={video ? 'video' : 'audio'}
+      data-artwork={artwork ? 'shown' : 'hidden'}
     >
       <div ref={host} className={video ? 'absolute inset-0' : 'hidden'} />
-      {!video && item ? (
-        <Thumb src={item.thumbnail} alt="" className="absolute inset-0 h-full w-full !rounded-2xl" />
+      {artwork && item ? (
+        <Thumb src={item.thumbnail} alt="" className="absolute inset-0 h-full w-full !rounded-2xl" eager />
       ) : null}
     </div>
   );

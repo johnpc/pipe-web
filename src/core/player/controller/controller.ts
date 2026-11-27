@@ -23,6 +23,8 @@ export interface PlayerController extends QueueActions, TransportActions {
   resume(): void;
   stop(): void;
   clearSkipToast(): void;
+  /** Decoded video frames so far (−1 when unknown). */
+  videoFrames(): number;
   /** Starts listening to the engine; returns the unbind. Called from the provider's effect (StrictMode-safe). */
   bind(): () => void;
 }
@@ -33,7 +35,16 @@ const persisted = (s: PlayerSnapshot): PersistedPlayer => ({
   videoMode: s.videoMode,
   rate: s.rate,
   position: s.currentTime,
+  volume: s.volume,
+  muted: s.muted,
 });
+
+/** Volume, mute and speed survive a reload; the element learns them when the UI binds. */
+function applyAudioPrefs(deps: ControllerDeps, s: PlayerSnapshot): void {
+  deps.engine.setVolume(s.volume);
+  deps.engine.setMuted(s.muted);
+  deps.engine.setRate(s.rate);
+}
 
 /** The snapshot store: restored from the persisted queue on creation, mirrored back on every change. */
 function createSnapshotStore(deps: ControllerDeps): Store<PlayerSnapshot> {
@@ -89,6 +100,10 @@ export function createPlayerController(deps: ControllerDeps): PlayerController {
     state,
     element: deps.engine.element,
     clearSkipToast: () => state.set((s) => ({ ...s, lastSkip: null })),
-    bind: () => bindEngine({ deps, state, dispatch: ctx.dispatch, stopForSleep: session.stop }),
+    videoFrames: () => deps.engine.videoFrames(),
+    bind: () => {
+      applyAudioPrefs(deps, state.get());
+      return bindEngine({ deps, state, dispatch: ctx.dispatch, stopForSleep: session.stop });
+    },
   };
 }

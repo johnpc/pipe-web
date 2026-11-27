@@ -11,7 +11,7 @@ describe('e2eHooks', () => {
     const { controller, library, engine, flush } = harness();
     const calls: unknown[] = [];
     const hooks = createTestHooks((p) => calls.push(p), library, controller);
-    expect(probe(controller)).toEqual({
+    expect(probe(controller)).toMatchObject({
       phase: 'idle',
       title: null,
       currentTime: 0,

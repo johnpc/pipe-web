@@ -1,6 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem, position } from '../../test/items';
 import { renderApp } from '../../test/render';
 import { VideoList } from './VideoList';
@@ -81,6 +81,59 @@ describe('VideoRow', () => {
     );
     expect(library.saved.get()).toEqual([]);
   });
+  it('marks the row of the item playing now', async () => {
+    const { controller, flush } = renderApp(
+      <ul>
+        <VideoRow item={item} />
+        <VideoRow item={mediaItem('other')} />
+      </ul>,
+    );
+    expect(screen.queryByText('Playing')).toBeNull();
+    await act(async () => {
+      controller.playNow([item]);
+      await flush();
+    });
+    const rows = screen.getAllByTestId('video-row');
+    expect(rows[0]).toHaveAttribute('aria-current', 'true');
+    expect(rows[0]).toHaveClass('bg-accent/10');
+    expect(rows[1]).not.toHaveAttribute('aria-current');
+    expect(within(rows[0] as HTMLElement).getByText('Playing')).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByText('5:00')).toBeInTheDocument();
+  });
+  it('shows a premiere with its badge and start instead of a LIVE label', () => {
+    const premiere = mediaItem('p', { duration: -1, isLive: false, premiereAt: Date.UTC(2099, 0, 1, 20, 0) });
+    renderApp(
+      <ul>
+        <VideoRow item={premiere} showArtist={false} />
+      </ul>,
+    );
+    expect(screen.getByText('PREMIERE')).toBeInTheDocument();
+    expect(screen.queryByText('LIVE')).toBeNull();
+    expect(
+      screen.getByText(/^Premieres [A-Z][a-z]{2} \d{1,2}, 2099 · \d{1,2}:\d{2} [AP]M$/),
+    ).toBeInTheDocument();
+  });
+  it('appends extra entries to its menu under their exact names', async () => {
+    const onPick = vi.fn();
+    renderApp(
+      <ul>
+        <VideoRow item={item} menu={[{ icon: 'trash', label: 'Remove Title abc from history', onPick }]} />
+      </ul>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Title abc' }));
+    const entries = within(screen.getByTestId('row-menu')).getAllByRole('button');
+    expect(entries.map((b) => b.textContent)).toEqual([
+      '',
+      'Play',
+      'Play next',
+      'Add to queue',
+      'Save for later',
+      'Remove Title abc from history',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Title abc from history' }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('row-menu')).toBeNull();
+  });
 });
 
 describe('VideoList', () => {
@@ -93,5 +146,14 @@ describe('VideoList', () => {
         .getAllByTestId('row-title')
         .map((h) => h.closest('button')?.tagName),
     ).toEqual(['BUTTON', 'BUTTON']);
+  });
+  it('loads the first eight thumbnails eagerly and the rest lazily', () => {
+    const items = Array.from({ length: 10 }, (_, i) => mediaItem(`v${i}`));
+    renderApp(<VideoList items={items} label="Videos" />);
+    const loading = screen
+      .getAllByRole('presentation', { hidden: true })
+      .filter((el) => el.tagName === 'IMG')
+      .map((img) => img.getAttribute('loading'));
+    expect(loading).toEqual([...Array<string>(8).fill('eager'), 'lazy', 'lazy']);
   });
 });

@@ -91,7 +91,7 @@ describe('PlayerController edge paths', () => {
   it('resume on an empty queue is a no-op and the toast can be cleared', () => {
     const { controller, engine } = harness();
     controller.resume();
-    expect(engine.calls).toEqual([]);
+    expect(engine.calls.filter((c) => !/^(volume|muted|rate):/.test(c))).toEqual([]);
     controller.clearSkipToast();
     expect(controller.state.get().lastSkip).toBeNull();
   });

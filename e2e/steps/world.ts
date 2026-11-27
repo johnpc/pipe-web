@@ -13,6 +13,10 @@ export interface PlayerProbe {
   duration: number;
   queue: string[];
   index: number;
+  error: string | null;
+  videoFrames: number;
+  volume: number;
+  muted: boolean;
 }
 
 export interface PipeWorld {
@@ -73,6 +77,10 @@ export const test = base.extend<{ world: PipeWorld }>({
               duration: 0,
               queue: [],
               index: -1,
+              error: null,
+              videoFrames: -1,
+              volume: 1,
+              muted: false,
             },
         ),
       async seeText(text) {

@@ -59,7 +59,7 @@ function SearchBody(): ReactNode {
   const results = useSearch(s.settled);
   return (
     <>
-      <PageHeader title="Search" />
+      <PageHeader title="Search" top />
       <div className="px-4 pt-3">
         <SearchBox
           value={s.query}

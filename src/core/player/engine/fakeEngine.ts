@@ -8,6 +8,7 @@ export interface FakeEngine extends PlayerEngine {
   emit(e: EngineEvent): void;
   time: number;
   length: number;
+  frames: number;
 }
 
 export function createFakeEngine(): FakeEngine {
@@ -18,6 +19,7 @@ export function createFakeEngine(): FakeEngine {
     calls: [],
     time: 0,
     length: 0,
+    frames: 0,
     get currentTime(): number {
       return fake.time;
     },
@@ -42,6 +44,13 @@ export function createFakeEngine(): FakeEngine {
     setRate(rate): void {
       fake.calls.push(`rate:${rate}`);
     },
+    setVolume(volume): void {
+      fake.calls.push(`volume:${volume}`);
+    },
+    setMuted(muted): void {
+      fake.calls.push(`muted:${muted}`);
+    },
+    videoFrames: (): number => fake.frames,
     stop: (): void => {
       fake.calls.push('stop');
     },

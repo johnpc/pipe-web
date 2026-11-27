@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeHtml, textToHtml } from './safeHtml';
+import { htmlToText, sanitizeHtml, textToHtml } from './safeHtml';
 
 describe('safeHtml', () => {
   it('keeps safe tags, strips the rest and hardens links', () => {
@@ -14,6 +14,14 @@ describe('safeHtml', () => {
     expect(textToHtml('a <b> https://x.y/z\nnext')).toBe(
       'a &lt;b&gt; <a href="https://x.y/z">https://x.y/z</a><br>next',
     );
+  });
+  it('reduces markup to readable text', () => {
+    expect(htmlToText('<p>Hi <b>there</b> &amp; you</p><p>line<br>break</p>')).toBe(
+      'Hi there & you\nline\nbreak',
+    );
+    expect(htmlToText('plain\ntext <3')).toBe('plain\ntext <3');
+    expect(htmlToText('<p>a</p><br><br><br><p>b</p>')).toBe('a\n\nb');
+    expect(htmlToText('')).toBe('');
   });
   it('returns empty for empty', () => {
     expect(sanitizeHtml('')).toBe('');

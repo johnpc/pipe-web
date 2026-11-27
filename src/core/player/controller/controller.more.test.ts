@@ -81,3 +81,19 @@ describe('PlayerController queue, persistence, sponsors, sleep', () => {
     expect(controller.state.get().lifecycle.phase.kind).toBe('idle');
   });
 });
+
+describe('PlayerController volume', () => {
+  it('sets and persists volume and mute, applying them on bind', async () => {
+    const { controller, engine, storage } = harness();
+    controller.setVolume(1.7);
+    controller.setMuted(true);
+    expect(controller.state.get()).toMatchObject({ volume: 1, muted: true });
+    controller.setVolume(0.4);
+    expect(engine.calls).toContain('volume:0.4');
+    expect(engine.calls).toContain('muted:true');
+    const restored = harness({ storage });
+    expect(restored.controller.state.get()).toMatchObject({ volume: 0.4, muted: true });
+    expect(restored.engine.calls).toEqual(expect.arrayContaining(['volume:0.4', 'muted:true', 'rate:1']));
+    expect(restored.controller.videoFrames()).toBe(0);
+  });
+});

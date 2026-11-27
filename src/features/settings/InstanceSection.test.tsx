@@ -9,17 +9,19 @@ import { InstanceSection } from './InstanceSection';
 describe('InstanceSection', () => {
   it('saves a normalised URL only when it differs from the current one', async () => {
     const { settings } = renderApp(<InstanceSection />);
-    expect(screen.getByText(`Current: ${FIXTURE_INSTANCE}`)).toBeInTheDocument();
+    expect(screen.queryByText(/^Current:/)).toBeNull();
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
     const input = screen.getByRole('textbox', { name: 'Piped API URL' });
     await userEvent.clear(input);
     expect(save).toBeDisabled();
+    expect(screen.getByText(`Current: ${FIXTURE_INSTANCE}`)).toBeInTheDocument();
     await userEvent.type(input, 'pipedapi.example.org/');
     expect(save).toBeEnabled();
     await userEvent.click(save);
     expect(settings.get().instance).toBe('https://pipedapi.example.org');
-    expect(screen.getByText('Current: https://pipedapi.example.org')).toBeInTheDocument();
+    expect(input).toHaveValue('https://pipedapi.example.org');
+    expect(screen.queryByText(/^Current:/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
   it('switches to the demo library and clears back to setup', async () => {

@@ -23,6 +23,14 @@ describe('detailLogic', () => {
     });
     expect(itemFromStreams('v', { ...base, livestream: true })).toMatchObject({ duration: -1, isLive: true });
   });
+  it('carries the premiere start only when the page is an unaired premiere', () => {
+    expect(itemFromStreams('v', { ...base, hls: 'h' }).premiereAt).toBeNull();
+    expect(itemFromStreams('v', { ...base, uploadDate: '2000-01-01' }).premiereAt).toBeNull();
+    expect(itemFromStreams('v', { ...base, uploadDate: '2999-01-01' })).toMatchObject({
+      premiereAt: Date.parse('2999-01-01'),
+      isLive: false,
+    });
+  });
   it('finds the current chapter', () => {
     const chapters = [
       { title: 'a', start: 0 },
@@ -37,5 +45,7 @@ describe('detailLogic', () => {
     expect(detailKind({ ...base, livestream: true })).toBe('live');
     expect(detailKind({ ...base, uploadDate: '2999-01-01' })).toBe('premiere');
     expect(detailKind({ ...base, uploadDate: '2000-01-01' })).toBe('unavailable');
+    expect(detailKind({ ...base, uploadDate: '2000-01-02' }, Date.parse('2000-01-01'))).toBe('premiere');
+    expect(detailKind({ ...base })).toBe('unavailable');
   });
 });

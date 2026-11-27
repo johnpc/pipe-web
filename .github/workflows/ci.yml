@@ -84,7 +84,7 @@ jobs:
           if-no-files-found: ignore
 
   cross-browser:
-    # The playback + layouts legs on the other two engines: real media, real layouts.
+    # The playback, layouts and full-player legs on the other two engines: real media, real layouts, real video frames.
     name: Cross-browser (${{ matrix.browser }})
     needs: quality
     runs-on: ubuntu-latest
@@ -102,14 +102,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build
-      - run: npx bddgen && npx playwright test
+      - name: Playback (real media, codec choice by canPlayType)
+        run: npx bddgen && npx playwright test
         env:
           E2E_BROWSER: ${{ matrix.browser }}
           E2E_TAG: playback
-      - run: npx playwright test
+      - name: Layouts
+        run: npx playwright test
         env:
           E2E_BROWSER: ${{ matrix.browser }}
           E2E_TAG: layouts
+      - name: Full player (video frames must decode)
+        run: npx playwright test
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+          E2E_TAG: full-player
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

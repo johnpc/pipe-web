@@ -30,7 +30,7 @@ function ChapterRow({
       <button
         type="button"
         aria-current={active ? 'true' : undefined}
-        className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-2 ${active ? 'text-accent' : ''}`}
+        className={`flex w-full items-center gap-3 min-h-11 rounded-lg px-2 py-2.5 text-left text-sm hover:bg-surface-2 ${active ? 'text-accent' : ''}`}
         onClick={onPick}
       >
         <span className="w-12 shrink-0 text-xs text-muted tabular-nums">{formatTime(chapter.start)}</span>

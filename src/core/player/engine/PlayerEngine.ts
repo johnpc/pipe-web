@@ -24,6 +24,11 @@ export interface PlayerEngine {
   pause(): void;
   seek(seconds: number): void;
   setRate(rate: number): void;
+  /** 0–1; persisted by the controller. */
+  setVolume(volume: number): void;
+  setMuted(muted: boolean): void;
+  /** Decoded video frames so far (−1 when the browser cannot say) — proves pictures are rendering. */
+  videoFrames(): number;
   stop(): void;
   subscribe(listener: (e: EngineEvent) => void): () => void;
   readonly currentTime: number;

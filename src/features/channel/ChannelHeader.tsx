@@ -4,8 +4,8 @@ import { compactCount } from '../../core/format/time';
 import { useLibrary } from '../../core/library/libraryContext';
 import { useStore } from '../../core/store/useStore';
 import { Button } from '../../core/ui/Button';
-import { RichText } from '../../core/ui/RichText';
 import { Thumb } from '../../core/ui/Thumb';
+import { ChannelDescription } from './ChannelDescription';
 import { isFollowing, toggleFollow } from './channelLogic';
 
 /** Banner, avatar, name, subscriber count, Follow toggle and description. */
@@ -14,9 +14,11 @@ export function ChannelHeader({ channel: c }: { channel: ChannelResponse }): Rea
   const isFollowed = isFollowing(useStore(following), c.id);
   return (
     <>
-      {c.bannerUrl ? <img src={c.bannerUrl} alt="" className="h-28 w-full object-cover sm:h-40" /> : null}
+      {c.bannerUrl ? (
+        <img src={c.bannerUrl} alt="" loading="eager" className="h-28 w-full object-cover sm:h-40" />
+      ) : null}
       <div className="flex items-center gap-4 px-4 py-4">
-        <Thumb src={c.avatarUrl ?? ''} round className="w-16" />
+        <Thumb src={c.avatarUrl ?? ''} round eager className="w-16" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-bold">{c.name}</h2>
           {c.subscriberCount !== undefined && c.subscriberCount >= 0 ? (
@@ -32,7 +34,7 @@ export function ChannelHeader({ channel: c }: { channel: ChannelResponse }): Rea
           {isFollowed ? 'Following' : 'Follow'}
         </Button>
       </div>
-      {c.description ? <RichText text={c.description} className="line-clamp-3 px-4 pb-3 text-muted" /> : null}
+      {c.description ? <ChannelDescription text={c.description} /> : null}
     </>
   );
 }

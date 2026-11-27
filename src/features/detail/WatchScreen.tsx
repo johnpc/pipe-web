@@ -31,20 +31,36 @@ function WatchBody({ id }: { id: string }): ReactNode {
         return (
           <div data-testid="watch" data-kind={kind}>
             <PageHeader title={s.title} back={back} />
-            <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-4">
-              <Thumb src={s.thumbnailUrl} isLive={kind === 'live'} duration={s.duration} className="w-full" />
-              <div>
-                <h2 className="text-xl font-bold">{s.title}</h2>
-                {item.channelId ? (
-                  <Link to={`/channel/${item.channelId}`} className="text-sm text-muted hover:text-accent">
-                    {s.uploader}
-                  </Link>
-                ) : (
-                  <p className="text-sm text-muted">{s.uploader}</p>
-                )}
+            <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-4 lg:max-w-5xl">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+                <Thumb
+                  src={s.thumbnailUrl}
+                  isLive={kind === 'live'}
+                  isPremiere={kind === 'premiere'}
+                  duration={s.duration}
+                  className="w-full lg:w-[420px]"
+                  eager
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold">{s.title}</h2>
+                    {item.channelId ? (
+                      <Link
+                        to={`/channel/${item.channelId}`}
+                        className="text-sm text-muted hover:text-accent"
+                      >
+                        {s.uploader}
+                      </Link>
+                    ) : (
+                      <p className="text-sm text-muted">{s.uploader}</p>
+                    )}
+                  </div>
+                  {NOTICE[kind] ? (
+                    <p className="rounded-xl bg-surface-2 p-3 text-sm">{NOTICE[kind]}</p>
+                  ) : null}
+                  <WatchActions item={item} kind={kind} />
+                </div>
               </div>
-              {NOTICE[kind] ? <p className="rounded-xl bg-surface-2 p-3 text-sm">{NOTICE[kind]}</p> : null}
-              <WatchActions item={item} kind={kind} />
               <Chapters chapters={s.chapters ?? []} item={item} />
               <RichText html={s.description} />
               <Comments videoId={id} />

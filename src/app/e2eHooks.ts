@@ -12,6 +12,11 @@ export interface PlayerProbe {
   duration: number;
   queue: string[];
   index: number;
+  error: string | null;
+  /** Decoded video frames (−1 when the browser cannot count) — proof that pictures render, not just audio. */
+  videoFrames: number;
+  volume: number;
+  muted: boolean;
 }
 
 export interface PipeTestHooks {
@@ -22,15 +27,27 @@ export interface PipeTestHooks {
   seek(seconds: number): void;
 }
 
+function queueProbe(
+  s: ReturnType<PlayerController['state']['get']>,
+): Pick<PlayerProbe, 'title' | 'queue' | 'index'> {
+  return {
+    title: s.queue.items[s.queue.index]?.title ?? null,
+    queue: s.queue.items.map((i) => i.title),
+    index: s.queue.index,
+  };
+}
+
 export function probe(controller: PlayerController): PlayerProbe {
   const s = controller.state.get();
   return {
+    ...queueProbe(s),
     phase: s.lifecycle.phase.kind,
-    title: s.queue.items[s.queue.index]?.title ?? null,
     currentTime: s.currentTime,
     duration: s.duration,
-    queue: s.queue.items.map((i) => i.title),
-    index: s.queue.index,
+    error: s.error,
+    videoFrames: controller.videoFrames(),
+    volume: s.volume,
+    muted: s.muted,
   };
 }
 

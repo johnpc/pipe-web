@@ -6,6 +6,7 @@ import { MiniPlayerBar } from '../features/player/MiniPlayerBar';
 import { NowPlayingColumn } from '../features/player/NowPlayingColumn';
 import { FullPlayerSheet } from '../features/player/FullPlayerSheet';
 import { MediaMount } from '../features/player/MediaMount';
+import { PlaybackErrorToast } from '../features/player/PlaybackErrorToast';
 import { SponsorToast } from '../features/player/SponsorToast';
 import { useKeyboardShortcuts } from '../features/player/useKeyboardShortcuts';
 import { BottomTabBar } from './BottomTabBar';
@@ -34,6 +35,7 @@ export function AppShell(): ReactNode {
       <MediaMount />
       {desktop ? null : <FullPlayerSheet />}
       <SponsorToast />
+      <PlaybackErrorToast />
       <Toaster />
     </div>
   );

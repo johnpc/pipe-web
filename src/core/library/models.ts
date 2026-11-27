@@ -1,5 +1,6 @@
 import type { RelatedStream } from '../api/types';
 import { channelIdFrom, videoIdFrom } from '../api/ids';
+import { parseUtcMinute } from '../format/time';
 
 /** What every list, the queue and history carry about a video. */
 export interface MediaItem {
@@ -13,9 +14,16 @@ export interface MediaItem {
   uploadedDate: string | null;
   isLive: boolean;
   isShort: boolean;
+  /** A premiere's scheduled start (epoch ms). Optional: items persisted before this field lack it. */
+  premiereAt?: number | null;
 }
 
+/**
+ * pipe's StreamStatus: Piped marks live streams AND premieres with `duration: -1`; a premiere
+ * also carries its start as a UTC "yyyy-MM-dd HH:mm" `uploadedDate`, a live stream carries none.
+ */
 export function mediaItemFrom(s: RelatedStream): MediaItem {
+  const premiereAt = s.duration < 0 ? parseUtcMinute(s.uploadedDate) : null;
   return {
     videoId: videoIdFrom(s.url),
     title: s.title,
@@ -25,9 +33,15 @@ export function mediaItemFrom(s: RelatedStream): MediaItem {
     duration: s.duration,
     uploaded: s.uploaded ?? null,
     uploadedDate: s.uploadedDate ?? null,
-    isLive: s.duration < 0 && !s.isShort,
+    isLive: s.duration < 0 && premiereAt === null && s.isShort !== true,
     isShort: s.isShort === true,
+    premiereAt,
   };
+}
+
+/** The premiere start when the item is an upcoming premiere, else null. */
+export function premiereOf(item: MediaItem): number | null {
+  return item.premiereAt ?? null;
 }
 
 export interface FollowedChannel {

@@ -21,7 +21,7 @@ export function SearchResults({ items }: { items: SearchItem[] }): ReactNode {
                 className="flex items-center gap-3 rounded-row px-2 py-2 hover:bg-surface-2"
                 data-testid="channel-row"
               >
-                <Thumb src={c.thumbnail} round className="w-14" />
+                <Thumb src={c.thumbnail} round eager className="w-14" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{c.name}</span>
                   {c.subscribers !== undefined && c.subscribers >= 0 ? (
@@ -42,7 +42,7 @@ export function SearchResults({ items }: { items: SearchItem[] }): ReactNode {
                 className="flex items-center gap-3 rounded-row px-2 py-2 hover:bg-surface-2"
                 data-testid="playlist-row"
               >
-                <Thumb src={p.thumbnail} className="w-28" />
+                <Thumb src={p.thumbnail} eager className="w-28" />
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-sm font-medium">{p.name}</span>
                   <span className="text-xs text-muted">

@@ -40,7 +40,7 @@ function FeedBody(): ReactNode {
   const feed = useFeed();
   return (
     <>
-      <PageHeader title="Feed">
+      <PageHeader title="Feed" top>
         {feed.followingCount > 0 ? <FeedControls sort={sort} onSort={setSort} /> : null}
       </PageHeader>
       <ContinueListening />

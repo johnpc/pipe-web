@@ -16,7 +16,7 @@ describe('QueueList', () => {
       controller.playNow([mediaItem('a'), mediaItem('b'), mediaItem('c')]);
       await flush();
     });
-    expect(screen.getByRole('heading', { name: 'Up next · 3' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Queue · 3' })).toBeInTheDocument();
     const rows = screen.getAllByTestId('queue-row');
     expect(rows[0]).toHaveAttribute('aria-current', 'true');
     expect(within(rows[0] as HTMLElement).getByRole('button', { name: 'Move Title a down' })).toBeDisabled();

@@ -48,3 +48,10 @@ export function textToHtml(text: string): string {
     .replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`)
     .replace(/\n/g, '<br>');
 }
+
+/** The readable text of Piped markup: tags dropped, entities decoded, <br> and </p> as line breaks. */
+export function htmlToText(html: string): string {
+  const withBreaks = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n');
+  const doc = new DOMParser().parseFromString(`<div>${withBreaks}</div>`, 'text/html');
+  return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+}

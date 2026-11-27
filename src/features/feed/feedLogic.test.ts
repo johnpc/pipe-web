@@ -33,9 +33,13 @@ describe('feedLogic', () => {
     const positions = { b: { seconds: 10, duration: 10, completed: true, updatedAt: 0 } };
     expect(arrangeFeed(items, 'newest', true, positions).map((i) => i.videoId)).toEqual(['c', 'a']);
   });
-  it('splits live', () => {
-    const { live, uploads } = splitLive([m('l', 1, 'A', { isLive: true }), m('u', 1)]);
-    expect(live.map((i) => i.videoId)).toEqual(['l']);
+  it('puts live streams and upcoming premieres in the live section', () => {
+    const { live, uploads } = splitLive([
+      m('l', 1, 'A', { isLive: true }),
+      m('u', 1),
+      m('p', 1, 'A', { duration: -1, premiereAt: Date.UTC(2099, 0, 1) }),
+    ]);
+    expect(live.map((i) => i.videoId)).toEqual(['l', 'p']);
     expect(uploads.map((i) => i.videoId)).toEqual(['u']);
   });
 });

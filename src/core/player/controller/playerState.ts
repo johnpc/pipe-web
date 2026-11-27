@@ -12,6 +12,8 @@ export interface PlayerSnapshot {
   duration: number;
   videoMode: boolean;
   rate: number;
+  volume: number;
+  muted: boolean;
   sleep: SleepTimer;
   sponsorSegments: SponsorSegment[];
   /** The last SponsorBlock skip, for a toast; cleared by the UI. */
@@ -27,6 +29,8 @@ export const INITIAL_SNAPSHOT: PlayerSnapshot = {
   duration: 0,
   videoMode: false,
   rate: 1,
+  volume: 1,
+  muted: false,
   sleep: SLEEP_OFF,
   sponsorSegments: [],
   lastSkip: null,
