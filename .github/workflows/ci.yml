@@ -67,7 +67,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # apt mirrors on hosted runners occasionally fail mid-install (exit 100); retry the install, never the tests.
+      - name: Install Chromium
+        run: for i in 1 2 3; do npx playwright install --with-deps chromium && break || sleep 20; done
       - run: npm run build
       - name: Run Gherkin acceptance (@${{ matrix.feature }})
         run: npx bddgen && npx playwright test
@@ -100,7 +102,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install ${{ matrix.browser }}
+        run: for i in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && break || sleep 20; done
       - run: npm run build
       - name: Playback (real media, codec choice by canPlayType)
         run: npx bddgen && npx playwright test
