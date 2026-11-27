@@ -10,20 +10,30 @@ export function sanitizeHtml(html: string): string {
   return root.innerHTML;
 }
 
+const isSafeHref = (el: Element, attr: Attr): boolean =>
+  el.tagName === 'A' && attr.name === 'href' && /^https?:\/\//i.test(attr.value);
+
+/** Drops every attribute except an http(s) href on a link. */
+function scrubAttributes(el: Element): void {
+  for (const attr of [...el.attributes]) if (!isSafeHref(el, attr)) el.removeAttribute(attr.name);
+}
+
+/** Links open in a new tab without a referrer or an opener. */
+function hardenLink(el: Element): void {
+  if (el.tagName !== 'A') return;
+  el.setAttribute('target', '_blank');
+  el.setAttribute('rel', 'noopener noreferrer');
+}
+
+/** Unwraps disallowed elements (keeping their text) and cleans the allowed ones, depth first. */
 function walk(node: Element): void {
   for (const child of [...node.children]) {
     if (!ALLOWED.has(child.tagName)) {
       child.replaceWith(...child.childNodes);
       continue;
     }
-    for (const attr of [...child.attributes]) {
-      if (child.tagName === 'A' && attr.name === 'href' && /^https?:\/\//i.test(attr.value)) continue;
-      child.removeAttribute(attr.name);
-    }
-    if (child.tagName === 'A') {
-      child.setAttribute('target', '_blank');
-      child.setAttribute('rel', 'noopener noreferrer');
-    }
+    scrubAttributes(child);
+    hardenLink(child);
     walk(child);
   }
 }

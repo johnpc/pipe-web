@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+test-results
+playwright-report
+.features-gen
+.scratch
+.git
+e2e/fixtures/piped/media

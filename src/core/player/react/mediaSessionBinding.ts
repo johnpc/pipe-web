@@ -1,7 +1,9 @@
 // Lock screen / Control Center / keyboard media keys via the Media Session API.
 // Pure wiring over an injectable `MediaSession` so tests pass a fake.
+import type { MediaItem } from '../../library/models';
 import type { PlayerController } from '../controller/controller';
 import { currentItem, type PlayerSnapshot } from '../controller/playerState';
+import { isActive } from '../domain/phase';
 
 export interface SessionLike {
   metadata: MediaMetadata | null;
@@ -9,6 +11,9 @@ export interface SessionLike {
   setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null): void;
   setPositionState?(state?: MediaPositionState): void;
 }
+
+type Handlers = Partial<Record<MediaSessionAction, MediaSessionActionHandler>>;
+type MakeMetadata = (init: MediaMetadataInit) => MediaMetadata;
 
 export const ACTIONS: MediaSessionAction[] = [
   'play',
@@ -21,9 +26,7 @@ export const ACTIONS: MediaSessionAction[] = [
   'stop',
 ];
 
-export function handlers(
-  c: PlayerController,
-): Partial<Record<MediaSessionAction, MediaSessionActionHandler>> {
+export function handlers(c: PlayerController): Handlers {
   return {
     play: () => c.resume(),
     pause: () => c.pause(),
@@ -38,25 +41,13 @@ export function handlers(
   };
 }
 
-export function applySnapshot(
-  session: SessionLike,
-  snap: PlayerSnapshot,
-  makeMetadata: (init: MediaMetadataInit) => MediaMetadata,
-): void {
-  const item = currentItem(snap);
-  if (!item) {
-    session.metadata = null;
-    session.playbackState = 'none';
-    return;
-  }
-  session.metadata = makeMetadata({
-    title: item.title,
-    artist: item.artist,
-    artwork: item.thumbnail ? [{ src: item.thumbnail }] : [],
-  });
-  const kind = snap.lifecycle.phase.kind;
-  session.playbackState =
-    kind === 'playing' || kind === 'buffering' || kind === 'loading' ? 'playing' : 'paused';
+const metadataFor = (item: MediaItem): MediaMetadataInit => ({
+  title: item.title,
+  artist: item.artist,
+  artwork: item.thumbnail ? [{ src: item.thumbnail }] : [],
+});
+
+function publishPosition(session: SessionLike, snap: PlayerSnapshot): void {
   if (session.setPositionState && snap.duration > 0 && snap.currentTime <= snap.duration) {
     session.setPositionState({
       duration: snap.duration,
@@ -66,12 +57,20 @@ export function applySnapshot(
   }
 }
 
-export function bindMediaSession(
-  c: PlayerController,
-  session: SessionLike,
-  makeMetadata: (init: MediaMetadataInit) => MediaMetadata,
-): () => void {
-  const h = handlers(c);
+export function applySnapshot(session: SessionLike, snap: PlayerSnapshot, makeMetadata: MakeMetadata): void {
+  const item = currentItem(snap);
+  if (!item) {
+    session.metadata = null;
+    session.playbackState = 'none';
+    return;
+  }
+  session.metadata = makeMetadata(metadataFor(item));
+  session.playbackState = isActive(snap.lifecycle.phase) ? 'playing' : 'paused';
+  publishPosition(session, snap);
+}
+
+/** Installs the handlers for every action; an empty map clears them. Browsers throw on actions they lack. */
+function setHandlers(session: SessionLike, h: Handlers): void {
   for (const a of ACTIONS) {
     try {
       session.setActionHandler(a, h[a] ?? null);
@@ -79,16 +78,19 @@ export function bindMediaSession(
       // unsupported action on this browser
     }
   }
-  const unsubscribe = c.state.subscribe(() => applySnapshot(session, c.state.get(), makeMetadata));
-  applySnapshot(session, c.state.get(), makeMetadata);
+}
+
+export function bindMediaSession(
+  c: PlayerController,
+  session: SessionLike,
+  makeMetadata: MakeMetadata,
+): () => void {
+  setHandlers(session, handlers(c));
+  const publish = (): void => applySnapshot(session, c.state.get(), makeMetadata);
+  const unsubscribe = c.state.subscribe(publish);
+  publish();
   return (): void => {
     unsubscribe();
-    for (const a of ACTIONS) {
-      try {
-        session.setActionHandler(a, null);
-      } catch {
-        // ignore
-      }
-    }
+    setHandlers(session, {});
   };
 }

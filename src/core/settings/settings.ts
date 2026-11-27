@@ -31,16 +31,20 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const SETTINGS_KEY = 'pipe.settings';
 
+const isObject = (raw: unknown): raw is Record<string, unknown> => typeof raw === 'object' && raw !== null;
+const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];
+
+/** A stored value is kept only when it has the type of its default. */
+function accept(stored: Record<string, unknown>, key: keyof Settings): unknown {
+  const fallback = DEFAULT_SETTINGS[key];
+  return typeof stored[key] === typeof fallback ? stored[key] : fallback;
+}
+
 /** Merges a stored (possibly partial or stale) object over the defaults. */
 export function parseSettings(raw: unknown): Settings | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  const out: Settings = { ...DEFAULT_SETTINGS };
-  for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
-    const v = r[key];
-    if (typeof v === typeof DEFAULT_SETTINGS[key]) (out as unknown as Record<string, unknown>)[key] = v;
-  }
-  return out;
+  if (!isObject(raw)) return null;
+  const entries = SETTING_KEYS.map((key) => [key, accept(raw, key)]);
+  return Object.fromEntries(entries) as unknown as Settings;
 }
 
 export function isConfigured(s: Pick<Settings, 'instance'>): boolean {

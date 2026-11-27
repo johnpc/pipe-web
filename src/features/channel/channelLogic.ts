@@ -16,16 +16,28 @@ export function isFollowing(list: FollowedChannel[], id: string): boolean {
 
 export type ChannelSection = 'videos' | 'playlists' | 'shorts' | 'livestreams';
 
+export interface SectionEntry {
+  id: ChannelSection;
+  label: string;
+  /** The Piped tab token; null for the main Videos list (served with the channel). */
+  data: string | null;
+}
+
+const OPTIONAL_SECTIONS: { id: ChannelSection; label: string }[] = [
+  { id: 'shorts', label: 'Shorts' },
+  { id: 'livestreams', label: 'Live' },
+  { id: 'playlists', label: 'Playlists' },
+];
+
+function tabToken(tabs: ChannelTab[] | undefined, name: string): string | null {
+  return tabs?.find((t) => t.name === name)?.data || null;
+}
+
 /** The tabs pipe shows: Videos always; Shorts / Live / Playlists when the instance lists them. */
-export function sections(
-  tabs: ChannelTab[] | undefined,
-): { id: ChannelSection; label: string; data: string | null }[] {
-  const find = (name: string): string | null => tabs?.find((t) => t.name === name)?.data ?? null;
-  const out: { id: ChannelSection; label: string; data: string | null }[] = [
-    { id: 'videos', label: 'Videos', data: null },
-  ];
-  if (find('shorts')) out.push({ id: 'shorts', label: 'Shorts', data: find('shorts') });
-  if (find('livestreams')) out.push({ id: 'livestreams', label: 'Live', data: find('livestreams') });
-  if (find('playlists')) out.push({ id: 'playlists', label: 'Playlists', data: find('playlists') });
-  return out;
+export function sections(tabs: ChannelTab[] | undefined): SectionEntry[] {
+  const extra = OPTIONAL_SECTIONS.flatMap((s) => {
+    const data = tabToken(tabs, s.id);
+    return data ? [{ ...s, data }] : [];
+  });
+  return [{ id: 'videos', label: 'Videos', data: null }, ...extra];
 }

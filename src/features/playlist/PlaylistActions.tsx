@@ -2,14 +2,11 @@ import type { ReactNode } from 'react';
 import type { PlaylistResponse } from '../../core/api/types';
 import { useLibrary } from '../../core/library/libraryContext';
 import { toggleById } from '../../core/library/listOps';
-import type { MediaItem, SavedPlaylist } from '../../core/library/models';
+import type { MediaItem } from '../../core/library/models';
+import { savedPlaylistFrom } from './playlistLogic';
 import { usePlayerController } from '../../core/player/react/playerContext';
 import { useStore } from '../../core/store/useStore';
 import { Button } from '../../core/ui/Button';
-
-export function savedPlaylistFrom(id: string, p: PlaylistResponse, art: string): SavedPlaylist {
-  return { id, name: p.name, thumbnail: art, uploader: p.uploader ?? '' };
-}
 
 /** Play all + Save playlist. */
 export function PlaylistActions({

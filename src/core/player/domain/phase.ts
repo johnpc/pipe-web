@@ -13,6 +13,11 @@ export function intendsToPlay(p: PlaybackPhase): boolean {
   return p.kind === 'resolving' || p.kind === 'loading' || p.kind === 'buffering' || p.kind === 'playing';
 }
 
+/** The engine is driving playback: loading, buffering or audible (not idle, paused, failed or still resolving). */
+export function isActive(p: PlaybackPhase): boolean {
+  return p.kind === 'playing' || p.kind === 'buffering' || p.kind === 'loading';
+}
+
 export function statusText(p: PlaybackPhase): string | null {
   if (p.kind === 'resolving' || p.kind === 'loading') return 'Loading…';
   if (p.kind === 'buffering') return 'Buffering…';

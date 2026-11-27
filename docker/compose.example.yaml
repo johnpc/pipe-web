@@ -1,0 +1,9 @@
+# Self-host pipe-web: `docker compose up -d` then open http://<host>:8003/.
+# No data, no secrets: the browser stores everything (instance URL, history, queue).
+services:
+  web:
+    image: mrorbitman/pipe-web:latest
+    container_name: pipe-web
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8003:80' # put a reverse proxy with TLS in front for anything beyond localhost

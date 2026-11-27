@@ -5,27 +5,36 @@ import type { MediaItem } from '../../core/library/models';
 
 export type FeedSort = 'newest' | 'oldest' | 'channel';
 
+type Comparator = (a: MediaItem, b: MediaItem) => number;
+
+const uploadedAt = (i: MediaItem): number => i.uploaded ?? 0;
+const newestFirst: Comparator = (a, b) => uploadedAt(b) - uploadedAt(a);
+
+const COMPARATORS: Record<FeedSort, Comparator> = {
+  newest: newestFirst,
+  oldest: (a, b) => uploadedAt(a) - uploadedAt(b),
+  channel: (a, b) => a.artist.localeCompare(b.artist) || newestFirst(a, b),
+};
+
+/** Drops repeated ids (a video can sit in two channels' lists) and shorts. */
+function dedupe(items: MediaItem[]): MediaItem[] {
+  const seen = new Set<string>();
+  return items.filter((i) => {
+    if (seen.has(i.videoId) || i.isShort) return false;
+    seen.add(i.videoId);
+    return true;
+  });
+}
+
 export function arrangeFeed(
   items: MediaItem[],
   sort: FeedSort,
   hideWatched: boolean,
   positions: Record<string, Position>,
 ): MediaItem[] {
-  const seen = new Set<string>();
-  const unique = items.filter((i) => {
-    if (seen.has(i.videoId) || i.isShort) return false;
-    seen.add(i.videoId);
-    return true;
-  });
+  const unique = dedupe(items);
   const visible = hideWatched ? unique.filter((i) => positions[i.videoId]?.completed !== true) : unique;
-  return [...visible].sort(comparator(sort));
-}
-
-function comparator(sort: FeedSort): (a: MediaItem, b: MediaItem) => number {
-  if (sort === 'oldest') return (a, b) => (a.uploaded ?? 0) - (b.uploaded ?? 0);
-  if (sort === 'channel')
-    return (a, b) => a.artist.localeCompare(b.artist) || (b.uploaded ?? 0) - (a.uploaded ?? 0);
-  return (a, b) => (b.uploaded ?? 0) - (a.uploaded ?? 0);
+  return [...visible].sort(COMPARATORS[sort]);
 }
 
 /** Live and upcoming items are shown in their own section, ahead of the uploads (pipe #78). */

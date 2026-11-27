@@ -5,11 +5,40 @@ import { useSettings } from '../../core/settings/useSettings';
 import { Button } from '../../core/ui/Button';
 import { Section } from './SettingsParts';
 
+interface InstanceDraft {
+  draft: string;
+  current: string;
+  canSave: boolean;
+  setDraft: (v: string) => void;
+  save: () => void;
+  useDemo: () => void;
+  clear: () => void;
+}
+
+/** The typed URL against the saved one; every action writes both. */
+function useInstanceDraft(): InstanceDraft {
+  const { settings, update } = useSettings();
+  const current = settings.instance;
+  const [draft, setDraft] = useState(current);
+  const normalized = normalizeInstance(draft);
+  const choose = (instance: string): void => {
+    setDraft(instance);
+    update({ instance });
+  };
+  return {
+    draft,
+    current,
+    canSave: normalized !== '' && normalized !== current,
+    setDraft,
+    save: () => update({ instance: normalized }),
+    useDemo: () => choose(DEMO_INSTANCE),
+    clear: () => choose(''),
+  };
+}
+
 /** Settings → Piped Instance: change, use the demo library, or clear (back to setup). */
 export function InstanceSection(): ReactNode {
-  const { settings, update } = useSettings();
-  const [draft, setDraft] = useState(settings.instance);
-  const normalized = normalizeInstance(draft);
+  const d = useInstanceDraft();
   return (
     <Section
       title="Piped instance"
@@ -17,50 +46,29 @@ export function InstanceSection(): ReactNode {
     >
       <div className="flex flex-col gap-3 px-4 py-3">
         <input
-          type="url"
+          type="text"
           inputMode="url"
           autoCapitalize="off"
           spellCheck={false}
           aria-label="Piped API URL"
           data-testid="instance-input"
           className="w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          value={d.draft}
+          onChange={(e) => d.setDraft(e.target.value)}
           placeholder="https://pipedapi.example.org"
         />
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            disabled={normalized === '' || normalized === settings.instance}
-            onClick={() => update({ instance: normalized })}
-          >
+          <Button variant="primary" disabled={!d.canSave} onClick={d.save}>
             Save
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setDraft(DEMO_INSTANCE);
-              update({ instance: DEMO_INSTANCE });
-            }}
-          >
+          <Button variant="secondary" onClick={d.useDemo}>
             Use demo library
           </Button>
-          <Button
-            variant="danger"
-            disabled={settings.instance === ''}
-            onClick={() => {
-              setDraft('');
-              update({ instance: '' });
-            }}
-          >
+          <Button variant="danger" disabled={d.current === ''} onClick={d.clear}>
             Clear
           </Button>
         </div>
-        {settings.instance ? (
-          <p className="text-xs text-muted">Current: {settings.instance}</p>
-        ) : (
-          <p className="text-xs text-muted">No instance chosen.</p>
-        )}
+        <p className="text-xs text-muted">{d.current ? `Current: ${d.current}` : 'No instance chosen.'}</p>
       </div>
     </Section>
   );

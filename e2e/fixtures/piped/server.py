@@ -163,14 +163,16 @@ def streams_for(fixtures: Fixtures, video_id: str, base: str):
         doc = demo_catalog.assign_art(doc, base)
         doc["thumbnailUrl"] = base + demo_catalog.thumb_path(video_id)
     doc["duration"] = 30  # the synthetic clip's real length, so end-of-item is genuine
-    doc["hls"] = f"{base}/media/hls/master.m3u8"
+    # Ids starting with "dead" resolve to URLs that 404: the stream-recovery scenarios.
+    media = "/media/missing" if video_id.startswith("dead") else "/media"
+    doc["hls"] = f"{base}{media}/hls/master.m3u8"
     doc["audioStreams"] = [{
-        "url": f"{base}/media/audio.m4a", "bitrate": 32000, "mimeType": "audio/mp4",
+        "url": f"{base}{media}/audio.m4a", "bitrate": 32000, "mimeType": "audio/mp4",
         "audioTrackLocale": "en", "audioTrackType": "ORIGINAL",
     }]
     doc["videoStreams"] = [
-        {"url": f"{base}/media/video.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": False},
-        {"url": f"{base}/media/video_only.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": True},
+        {"url": f"{base}{media}/video.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": False},
+        {"url": f"{base}{media}/video_only.mp4", "quality": "144p", "mimeType": "video/mp4", "videoOnly": True},
     ]
     doc["subtitles"] = []
     doc["chapters"] = doc.get("chapters") or []

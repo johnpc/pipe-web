@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createKv, memoryStorage, defaultStorage } from './kv';
 
 describe('createKv', () => {
@@ -33,5 +33,20 @@ describe('createKv', () => {
   });
   it('defaultStorage prefers localStorage in the browser', () => {
     expect(defaultStorage()).toBe(localStorage);
+  });
+  it('falls back to memory when localStorage is missing or denied', () => {
+    vi.stubGlobal('localStorage', undefined);
+    const missing = defaultStorage();
+    missing.setItem('a', '1');
+    expect(missing.getItem('a')).toBe('1');
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+    });
+    const denied = defaultStorage();
+    denied.setItem('a', '1');
+    expect(denied.getItem('a')).toBe('1');
+    vi.unstubAllGlobals();
   });
 });

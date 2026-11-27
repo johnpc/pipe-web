@@ -15,20 +15,25 @@ export interface KvOptions<T> {
   parse?: (raw: unknown) => T | null;
 }
 
-export function createKv<T>({ key, fallback, storage, parse }: KvOptions<T>): Kv<T> {
-  const store = storage ?? defaultStorage();
+/** JSON-decodes a stored string; anything corrupt or vetoed by `parse` is the fallback. */
+function decode<T>(raw: string, { fallback, parse }: KvOptions<T>): T {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parse ? (parse(parsed) ?? fallback) : (parsed as T);
+  } catch {
+    return fallback;
+  }
+}
+
+export function createKv<T>(options: KvOptions<T>): Kv<T> {
+  const { key, fallback } = options;
+  const store = options.storage ?? defaultStorage();
   return {
     get(): T {
       const raw = store.getItem(key);
-      if (raw === null) return fallback;
-      try {
-        const parsed: unknown = JSON.parse(raw);
-        return parse ? (parse(parsed) ?? fallback) : (parsed as T);
-      } catch {
-        return fallback;
-      }
+      return raw === null ? fallback : decode(raw, options);
     },
-    set(value: T): void {
+    set(value): void {
       store.setItem(key, JSON.stringify(value));
     },
     clear(): void {
@@ -50,20 +55,26 @@ export function defaultStorage(): Storage {
   return memoryStorage();
 }
 
-export function memoryStorage(): Storage {
-  const map = new Map<string, string>();
+const orNull = (v: string | undefined): string | null => v ?? null;
+const keyAt = (map: Map<string, string>, i: number): string | null => orNull([...map.keys()][i]);
+
+function storageOver(map: Map<string, string>): Storage {
   return {
     get length(): number {
       return map.size;
     },
-    clear: (): void => map.clear(),
-    getItem: (k: string): string | null => map.get(k) ?? null,
-    key: (i: number): string | null => [...map.keys()][i] ?? null,
-    removeItem: (k: string): void => {
+    clear: () => map.clear(),
+    getItem: (k) => orNull(map.get(k)),
+    key: (i) => keyAt(map, i),
+    removeItem: (k) => {
       map.delete(k);
     },
-    setItem: (k: string, v: string): void => {
+    setItem: (k, v) => {
       map.set(k, v);
     },
   };
+}
+
+export function memoryStorage(): Storage {
+  return storageOver(new Map());
 }

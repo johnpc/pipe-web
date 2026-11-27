@@ -12,16 +12,21 @@ export interface PersistedPlayer {
 
 export const PLAYER_KEY = 'pipe.player';
 
+const numberOr = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback);
+const positiveOr = (v: unknown, fallback: number): number => (typeof v === 'number' && v > 0 ? v : fallback);
+
+const asRecord = (raw: unknown): Partial<PersistedPlayer> | null =>
+  typeof raw === 'object' && raw !== null ? (raw as Partial<PersistedPlayer>) : null;
+
 function parsePersisted(raw: unknown): PersistedPlayer | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Partial<PersistedPlayer>;
-  if (!Array.isArray(r.items)) return null;
+  const r = asRecord(raw);
+  if (!r || !Array.isArray(r.items)) return null;
   return {
     items: r.items,
-    index: typeof r.index === 'number' ? r.index : -1,
+    index: numberOr(r.index, -1),
     videoMode: r.videoMode === true,
-    rate: typeof r.rate === 'number' && r.rate > 0 ? r.rate : 1,
-    position: typeof r.position === 'number' ? r.position : 0,
+    rate: positiveOr(r.rate, 1),
+    position: numberOr(r.position, 0),
   };
 }
 

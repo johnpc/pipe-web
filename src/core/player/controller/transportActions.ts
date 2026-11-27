@@ -4,7 +4,7 @@ import type { MediaItem } from '../../library/models';
 import type { Store } from '../../store/store';
 import * as Q from '../domain/queue';
 import { startSleep } from '../domain/sleepTimer';
-import type { ControllerDeps } from './deps';
+import { nowOf, type ControllerDeps } from './deps';
 import { currentItem, type PlayerSnapshot } from './playerState';
 
 export interface TransportActions {
@@ -17,40 +17,62 @@ export interface TransportActions {
   setSleep(minutes: number): void;
 }
 
+interface TransportCtx {
+  deps: ControllerDeps;
+  state: Store<PlayerSnapshot>;
+  playIndex: (index: number) => void;
+  load: (item: MediaItem, startAt: number) => void;
+}
+
+function seek(ctx: TransportCtx, seconds: number): void {
+  const t = Math.min(Math.max(0, seconds), ctx.state.get().duration || Infinity);
+  ctx.deps.engine.seek(t);
+  ctx.state.set((s) => ({ ...s, currentTime: t }));
+}
+
+function next(ctx: TransportCtx): void {
+  const q = ctx.state.get().queue;
+  if (Q.hasNext(q)) ctx.playIndex(q.index + 1);
+}
+
+/** Past 5 s in (or on the first item) "previous" restarts the item, like every music player. */
+function previous(ctx: TransportCtx): void {
+  const s = ctx.state.get();
+  if (s.currentTime > 5 || !Q.hasPrevious(s.queue)) seek(ctx, 0);
+  else ctx.playIndex(s.queue.index - 1);
+}
+
+function setRate(ctx: TransportCtx, rate: number): void {
+  ctx.deps.engine.setRate(rate);
+  ctx.state.set((s) => ({ ...s, rate }));
+}
+
+/** Switching mode reloads the current item in place at the same position. */
+function setVideoMode(ctx: TransportCtx, video: boolean): void {
+  const s = ctx.state.get();
+  ctx.state.set((p) => ({ ...p, videoMode: video }));
+  const item = currentItem(s);
+  if (item && s.lifecycle.phase.kind !== 'idle') ctx.load(item, s.currentTime);
+}
+
+function setSleep(ctx: TransportCtx, minutes: number): void {
+  ctx.state.set((s) => ({ ...s, sleep: startSleep(minutes, nowOf(ctx.deps)) }));
+}
+
 export function createTransportActions(
   deps: ControllerDeps,
   state: Store<PlayerSnapshot>,
   playIndex: (index: number) => void,
   load: (item: MediaItem, startAt: number) => void,
 ): TransportActions {
-  const seek = (seconds: number): void => {
-    const t = Math.min(Math.max(0, seconds), state.get().duration || Infinity);
-    deps.engine.seek(t);
-    state.set((s) => ({ ...s, currentTime: t }));
-  };
+  const ctx: TransportCtx = { deps, state, playIndex, load };
   return {
-    seek,
-    skip: (delta): void => seek(state.get().currentTime + delta),
-    next(): void {
-      const q = state.get().queue;
-      if (Q.hasNext(q)) playIndex(q.index + 1);
-    },
-    previous(): void {
-      const s = state.get();
-      if (s.currentTime > 5 || !Q.hasPrevious(s.queue)) seek(0);
-      else playIndex(s.queue.index - 1);
-    },
-    setRate(rate): void {
-      deps.engine.setRate(rate);
-      state.set((s) => ({ ...s, rate }));
-    },
-    setVideoMode(video): void {
-      const s = state.get();
-      state.set((p) => ({ ...p, videoMode: video }));
-      const item = currentItem(s);
-      if (item && s.lifecycle.phase.kind !== 'idle') load(item, s.currentTime);
-    },
-    setSleep: (minutes): void =>
-      state.set((s) => ({ ...s, sleep: startSleep(minutes, (deps.now ?? Date.now)()) })),
+    seek: (seconds) => seek(ctx, seconds),
+    skip: (delta) => seek(ctx, state.get().currentTime + delta),
+    next: () => next(ctx),
+    previous: () => previous(ctx),
+    setRate: (rate) => setRate(ctx, rate),
+    setVideoMode: (video) => setVideoMode(ctx, video),
+    setSleep: (minutes) => setSleep(ctx, minutes),
   };
 }

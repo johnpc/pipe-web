@@ -1,0 +1,31 @@
+@full-player
+Feature: Full player
+  The expanded player has artwork, scrubber, transport, speed, audio/video and
+  the queue; audio and video modes switch in place.
+
+  Scenario: Expanding the mini player shows the full controls
+    Given a video is playing
+    When I open the player
+    Then the full player is open
+    And the now playing title is "Guess What Age Punched You"
+    And I see "Up next"
+
+  Scenario: Switching to video mode keeps playing from the same place
+    Given a video is playing
+    And playback passes 2 seconds
+    When I open the player
+    And I click "Video"
+    Then the video surface is in "video" mode
+    And the player phase becomes "playing"
+    And playback passes 2 seconds
+    When I click "Audio"
+    Then the video surface is in "audio" mode
+    And the player phase becomes "playing"
+
+  Scenario: Changing speed and sleep timer
+    Given a video is playing
+    When I open the player
+    And I choose "1.5×" in "Playback speed"
+    And I choose "End of episode" in "Sleep timer"
+    Then the "Sleep timer" selection is "-1"
+    And the "Playback speed" selection is "1.5"

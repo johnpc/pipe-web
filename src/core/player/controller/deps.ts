@@ -15,3 +15,6 @@ export interface ControllerDeps {
   /** Progressive codec filter (defaults to the engine element's canPlayType). */
   canPlay?: (mimeType: string) => boolean;
 }
+
+/** The current time from the injected clock (tests) or the wall clock. */
+export const nowOf = (deps: Pick<ControllerDeps, 'now'>): number => (deps.now ?? Date.now)();

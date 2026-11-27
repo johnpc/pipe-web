@@ -8,6 +8,7 @@ import type { MediaItem } from '../../library/models';
 import { DEFAULT_SETTINGS, type Settings } from '../../settings/settings';
 import { createFakeEngine } from '../engine/fakeEngine';
 import { createPlayerController, type PlayerController } from './controller';
+import type { ControllerDeps } from './deps';
 
 export const item = (id: string, duration = 30): MediaItem => ({
   videoId: id,
@@ -33,35 +34,50 @@ export const streams = (over: Partial<StreamResponse> = {}): StreamResponse => (
   ...over,
 });
 
-export function harness(
-  over: { settings?: Partial<Settings>; segments?: SponsorSegment[]; storage?: Storage } = {},
-): {
+export interface HarnessOptions {
+  settings?: Partial<Settings>;
+  segments?: SponsorSegment[];
+  storage?: Storage;
+  canPlay?: (mimeType: string) => boolean;
+}
+
+export interface Harness {
   controller: PlayerController;
   engine: ReturnType<typeof createFakeEngine>;
   library: ReturnType<typeof createLibrary>;
   resolve: ReturnType<typeof vi.fn>;
   storage: Storage;
   flush: () => Promise<void>;
-} {
+}
+
+/** A clock that advances one second per read, so timestamps are distinct and deterministic. */
+function fakeClock(): () => number {
+  let now = 1_000_000;
+  return () => (now += 1000);
+}
+
+function fakeDeps(over: HarnessOptions): Pick<ControllerDeps, 'settings' | 'sponsors' | 'now' | 'canPlay'> {
+  return {
+    settings: () => ({ ...DEFAULT_SETTINGS, instance: 'https://i', ...over.settings }),
+    sponsors: async () => over.segments ?? [],
+    now: fakeClock(),
+    ...(over.canPlay ? { canPlay: over.canPlay } : {}),
+  };
+}
+
+/** Lets the resolve → load → play chain of microtasks settle. */
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
+export function harness(over: HarnessOptions = {}): Harness {
   const storage = over.storage ?? memoryStorage();
   const engine = createFakeEngine();
   const library = createLibrary(storage);
   const resolve = vi.fn(async (): Promise<StreamResponse> => streams());
-  let now = 1_000_000;
-  const controller = createPlayerController({
-    engine,
-    library,
-    storage,
-    settings: () => ({ ...DEFAULT_SETTINGS, instance: 'https://i', ...over.settings }),
-    resolve,
-    sponsors: async () => over.segments ?? [],
-    now: () => (now += 1000),
-  });
+  const controller = createPlayerController({ engine, library, storage, resolve, ...fakeDeps(over) });
   controller.bind();
-  const flush = async (): Promise<void> => {
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-  };
   return { controller, engine, library, resolve, storage, flush };
 }

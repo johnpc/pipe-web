@@ -1,18 +1,13 @@
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { usePlaylist } from '../../core/api/queries';
-import type { PlaylistResponse } from '../../core/api/types';
-import { mediaItemFrom, type MediaItem } from '../../core/library/models';
 import { AsyncScreen } from '../../core/ui/AsyncScreen';
 import { PageHeader } from '../../core/ui/PageHeader';
 import { Thumb } from '../../core/ui/Thumb';
 import { VideoList } from '../../core/ui/VideoList';
 import { RequireInstance } from '../instance/RequireInstance';
 import { PlaylistActions } from './PlaylistActions';
-
-export function playlistItems(p: PlaylistResponse): MediaItem[] {
-  return p.relatedStreams.filter((r) => typeof r.title === 'string').map(mediaItemFrom);
-}
+import { playlistItems } from './playlistLogic';
 
 function PlaylistBody({ id }: { id: string }): ReactNode {
   const playlist = usePlaylist(id);

@@ -34,6 +34,9 @@ describe('searchLogic', () => {
       1,
     );
     expect(chips).toEqual([{ id: 'UCA', name: 'A' }]);
+    expect(
+      trendingChips([{ url: '/watch?v=3', title: 'c', thumbnail: '', duration: 1, uploaderName: 'B' }]),
+    ).toEqual([{ id: null, name: 'B' }]);
   });
   it('records history case-insensitively, newest first', () => {
     expect(recordSearch(['Cats', 'dogs'], 'cats')).toEqual(['cats', 'dogs']);

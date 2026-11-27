@@ -18,3 +18,4 @@ npm-debug.log*
 .scratch
 /e2e/fixtures/site-unit/
 .scratch
+/artifacts/

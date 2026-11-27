@@ -1,0 +1,82 @@
+# pipe for the web
+
+An **audio-first player for [Piped](https://github.com/TeamPiped/Piped)** (a privacy-friendly
+YouTube frontend) that runs in any browser, on any screen — the web port of the iOS app
+[johnpc/pipe](https://github.com/johnpc/pipe). pipe treats YouTube like a podcast and
+music library: a queue, a mini player, followed channels, a chronological feed, watch
+history and save-for-later, with full video and picture-in-picture when you want them.
+
+No account. No ads. No tracking. No server of ours — you bring the Piped instance.
+
+## Features
+
+- **Audio-first playback** with an audio/video toggle per item; HLS (native on Safari,
+  hls.js elsewhere) or progressive MP4/M4A.
+- **Mini player + full player**: artwork, scrubber, ±10 s, previous/next, speed
+  (0.75–3×), sleep timer (minutes or end of episode), picture-in-picture.
+- **Queue**: play next, add to queue, reorder, remove; the queue and position survive a
+  reload.
+- **Lock screen / media keys** through the Media Session API.
+- **SponsorBlock** auto-skips sponsors, self-promo, intros and outros (on by default, with a toast).
+- **Resume where you left off**: positions remembered per video; watched items marked.
+- **Search** as you type, with suggestions, recent searches, and channel chips drawn from
+  the instance's trending uploaders. Channels, playlists and videos in the results.
+- **Feed** of followed channels (newest first, sort, hide watched) with a live & upcoming
+  section, a continue-listening shelf and Trending.
+- **Channel pages** (videos, shorts, live, playlists, load more), **playlists** (play all,
+  save), **video detail** (description, chapters that seek, comments, related).
+- **Three layouts from one app**: phone (tab bar + mini player sheet), tablet (sidebar),
+  desktop (sidebar + permanent Now Playing column). Light and dark follow the OS.
+  Installable as a PWA.
+
+## Run it
+
+Docker (static site behind nginx, ~10 MB image, amd64 + arm64):
+
+```sh
+docker run -d --name pipe-web -p 127.0.0.1:8003:80 mrorbitman/pipe-web:latest
+# or: cp docker/compose.example.yaml compose.yaml && docker compose up -d
+```
+
+Open http://localhost:8003/, enter the URL of your Piped API instance (for example a
+self-hosted one), or try the demo library — a handful of labelled sample clips on a static
+host with no streaming service behind them. Put a TLS reverse proxy in front for anything
+beyond localhost; the instance you enter must allow CORS from the page's origin (Piped
+does by default).
+
+Development:
+
+```sh
+npm install
+npm run fixtures:serve   # fake Piped backend on 127.0.0.1:8090 (python3, stdlib only)
+npm run dev              # http://127.0.0.1:5173 — use http://127.0.0.1:8090 as the instance
+npm run quality          # every gate CI runs (see CLAUDE.md)
+```
+
+## Testing philosophy
+
+- **The acceptance suite never touches YouTube or a real Piped server.** CI runs the app
+  against pipe's own fake Piped backend (`e2e/fixtures/piped/`): the same JSON fixtures
+  the iOS tests use plus a synthetic 30-second clip served as HLS, MP4 and M4A. Real media
+  plays, positions advance, SponsorBlock skips, dead streams fail honestly — all without
+  the maintainer's instance or any copyrighted content.
+- **There is no such thing as a flaky test.** Every scenario runs exactly once, with
+  `retries: 0`. A test that passes sometimes has a race (wait on a real condition, never a
+  sleep) or a real bug; either gets fixed. Never add retries, skips, quarantine lists or
+  `continue-on-error` to make CI green.
+- Every gate (typecheck, lint, format, 100-line files, ≥80% coverage, CRAP ≤ 15, Halstead
+  ≤ 20, zero duplication, state-machine catalog, YouTube-free fixtures, build, acceptance on
+  chromium plus playback/layout legs on firefox and webkit) runs from one script,
+  `scripts/quality.sh`, locally and in CI. Fix the code, never the gate.
+
+## How it is built
+
+React 19 + TypeScript (strict) + Vite + Tailwind v4, TanStack Query for every server read,
+hls.js behind a `PlayerEngine` seam, an explicit playback lifecycle state machine, and
+Gherkin acceptance tests (Playwright) that play real synthetic media against pipe's own fake
+Piped backend — no YouTube anywhere in tests or the demo. `CLAUDE.md` is the project
+charter: architecture, quality gates, decisions.
+
+## License
+
+MIT

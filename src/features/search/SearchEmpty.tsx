@@ -42,11 +42,17 @@ export function SearchEmpty({ onPick }: { onPick: (q: string) => void }): ReactN
       ) : null}
       {chips.length > 0 ? (
         <Chips title="Channels people are watching">
-          {chips.map((c) => (
-            <Link key={c.id} to={`/channel/${c.id}`} className={chip}>
-              {c.name}
-            </Link>
-          ))}
+          {chips.map((c) =>
+            c.id ? (
+              <Link key={c.name} to={`/channel/${c.id}`} className={chip}>
+                {c.name}
+              </Link>
+            ) : (
+              <button key={c.name} type="button" className={chip} onClick={() => onPick(c.name)}>
+                {c.name}
+              </button>
+            ),
+          )}
         </Chips>
       ) : null}
       {history.length === 0 && chips.length === 0 ? (

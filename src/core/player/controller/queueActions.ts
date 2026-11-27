@@ -16,41 +16,55 @@ export interface QueueActions {
   seekBy(delta: number, seek: (t: number) => void): void;
 }
 
+interface QueueCtx {
+  state: Store<PlayerSnapshot>;
+  load: (item: MediaItem) => void;
+}
+
+const edit = (state: Store<PlayerSnapshot>, fn: (q: Q.QueueState) => Q.QueueState): void =>
+  state.set((s) => ({ ...s, queue: fn(s.queue) }));
+
+function loadCurrent(ctx: QueueCtx): void {
+  const item = currentItem(ctx.state.get());
+  if (item) ctx.load(item);
+}
+
+function playNow(ctx: QueueCtx, items: MediaItem[], index = 0): void {
+  edit(ctx.state, () => Q.replaceWith(items, index));
+  loadCurrent(ctx);
+}
+
+/** enqueue / playNext: an insert starts playback only when the queue was empty. */
+function insert(
+  ctx: QueueCtx,
+  item: MediaItem,
+  op: (q: Q.QueueState, item: MediaItem) => Q.QueueState,
+): void {
+  const wasEmpty = ctx.state.get().queue.index < 0;
+  edit(ctx.state, (q) => op(q, item));
+  if (wasEmpty) ctx.load(item);
+}
+
+/** Removing the current item moves on to whatever takes its slot. */
+function removeAt(ctx: QueueCtx, index: number): void {
+  const wasCurrent = index === ctx.state.get().queue.index;
+  edit(ctx.state, (q) => Q.removeAt(q, index));
+  if (wasCurrent) loadCurrent(ctx);
+}
+
 export function createQueueActions(
   state: Store<PlayerSnapshot>,
   playIndex: (index: number) => void,
   load: (item: MediaItem) => void,
 ): QueueActions {
-  const edit = (fn: (q: Q.QueueState) => Q.QueueState): void =>
-    state.set((s) => ({ ...s, queue: fn(s.queue) }));
+  const ctx: QueueCtx = { state, load };
   return {
-    playNow(items, index = 0): void {
-      edit(() => Q.replaceWith(items, index));
-      const item = currentItem(state.get());
-      if (item) load(item);
-    },
-    enqueue(item): void {
-      const wasEmpty = state.get().queue.index < 0;
-      edit((q) => Q.enqueue(q, item));
-      if (wasEmpty) load(item);
-    },
-    playNext(item): void {
-      const wasEmpty = state.get().queue.index < 0;
-      edit((q) => Q.playNext(q, item));
-      if (wasEmpty) load(item);
-    },
-    removeAt(index): void {
-      const before = state.get().queue;
-      edit((q) => Q.removeAt(q, index));
-      if (index === before.index) {
-        const item = currentItem(state.get());
-        if (item) load(item);
-      }
-    },
-    move: (from, to): void => edit((q) => Q.move(q, from, to)),
-    jumpTo: (index): void => playIndex(index),
-    seekBy(delta, seek): void {
-      seek(state.get().currentTime + delta);
-    },
+    playNow: (items, index) => playNow(ctx, items, index),
+    enqueue: (item) => insert(ctx, item, Q.enqueue),
+    playNext: (item) => insert(ctx, item, Q.playNext),
+    removeAt: (index) => removeAt(ctx, index),
+    move: (from, to) => edit(state, (q) => Q.move(q, from, to)),
+    jumpTo: playIndex,
+    seekBy: (delta, seek) => seek(state.get().currentTime + delta),
   };
 }

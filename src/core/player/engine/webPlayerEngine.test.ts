@@ -74,4 +74,10 @@ describe('webPlayerEngine', () => {
     const off = engine.subscribe(() => undefined);
     off();
   });
+  it('detects HLS support itself when not told (jsdom has neither, so the URL goes to the element)', () => {
+    const el = element();
+    const engine = createWebPlayerEngine({ element: el });
+    engine.load({ kind: 'hls', url: 'https://m/x.m3u8' }, { startAt: 0, rate: 1, autoplay: true });
+    expect(el.src).toBe('https://m/x.m3u8');
+  });
 });

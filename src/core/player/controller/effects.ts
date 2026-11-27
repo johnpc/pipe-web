@@ -2,9 +2,10 @@
 // Nothing here decides; it only does what the reducer asked for.
 import type { Store } from '../../store/store';
 import { describeError } from '../../api/client';
+import type { SponsorSegment, StreamResponse } from '../../api/types';
 import { resumeSeconds } from '../../library/library';
 import type { LifecycleEffect, LifecycleEvent } from '../domain/lifecycle';
-import { selectSource } from '../domain/streamSelection';
+import { selectSource, type PlaybackSource } from '../domain/streamSelection';
 import type { ControllerDeps } from './deps';
 import type { PlayerSnapshot } from './playerState';
 
@@ -15,46 +16,66 @@ export interface EffectContext {
   advance: () => void;
 }
 
-export async function resolveAndLoad(
+type ResolveEffect = Extract<LifecycleEffect, { type: 'resolve' }>;
+
+function fetchStreams(deps: ControllerDeps, videoId: string): Promise<[StreamResponse, SponsorSegment[]]> {
+  const segments = deps.settings().sponsorBlock ? deps.sponsors(videoId) : Promise.resolve([]);
+  return Promise.all([deps.resolve(videoId), segments]);
+}
+
+/** A newer load superseded this one; its result must be dropped. */
+const stale = (ctx: EffectContext, generation: number): boolean =>
+  ctx.state.get().lifecycle.generation !== generation;
+
+const fail = (ctx: EffectContext, generation: number, message: string): void =>
+  ctx.dispatch({ type: 'resolveFailed', generation, message });
+
+function sourceFor(
+  deps: ControllerDeps,
+  snap: PlayerSnapshot,
+  streams: StreamResponse,
+): PlaybackSource | null {
+  return selectSource({
+    streams,
+    videoMode: snap.videoMode,
+    ...(deps.canPlay ? { canPlay: deps.canPlay } : {}),
+  });
+}
+
+/** An explicit start (seek, mode switch) wins; otherwise the library's resume position. */
+function startAtFor(deps: ControllerDeps, snap: PlayerSnapshot, videoId: string): number {
+  return snap.lifecycle.startAt || resumeSeconds(deps.library.positions.get(), videoId);
+}
+
+function begin(
   ctx: EffectContext,
-  effect: Extract<LifecycleEffect, { type: 'resolve' }>,
-): Promise<void> {
+  effect: ResolveEffect,
+  streams: StreamResponse,
+  segments: SponsorSegment[],
+): void {
   const { deps, state } = ctx;
+  const snap = state.get();
+  const source = sourceFor(deps, snap, streams);
+  if (!source) return fail(ctx, effect.generation, 'This video has no playable stream');
+  const startAt = startAtFor(deps, snap, effect.item.videoId);
+  state.set((s) => ({
+    ...s,
+    sponsorSegments: segments,
+    duration: streams.duration,
+    currentTime: startAt,
+    error: null,
+  }));
+  deps.engine.load(source, { startAt, rate: snap.rate, autoplay: true });
+  ctx.dispatch({ type: 'resolved', generation: effect.generation });
+  ctx.dispatch({ type: 'playerStarted' });
+}
+
+export async function resolveAndLoad(ctx: EffectContext, effect: ResolveEffect): Promise<void> {
   try {
-    const [streams, segments] = await Promise.all([
-      deps.resolve(effect.item.videoId),
-      deps.settings().sponsorBlock ? deps.sponsors(effect.item.videoId) : Promise.resolve([]),
-    ]);
-    if (state.get().lifecycle.generation !== effect.generation) return;
-    const snap = state.get();
-    const source = selectSource({
-      streams,
-      videoMode: snap.videoMode,
-      ...(deps.canPlay ? { canPlay: deps.canPlay } : {}),
-    });
-    if (!source) {
-      ctx.dispatch({
-        type: 'resolveFailed',
-        generation: effect.generation,
-        message: 'This video has no playable stream',
-      });
-      return;
-    }
-    const startAt =
-      snap.lifecycle.startAt || resumeSeconds(deps.library.positions.get(), effect.item.videoId);
-    state.set((s) => ({
-      ...s,
-      sponsorSegments: segments,
-      duration: streams.duration,
-      currentTime: startAt,
-      error: null,
-    }));
-    deps.engine.load(source, { startAt, rate: snap.rate, autoplay: true });
-    ctx.dispatch({ type: 'resolved', generation: effect.generation });
-    ctx.dispatch({ type: 'playerStarted' });
+    const [streams, segments] = await fetchStreams(ctx.deps, effect.item.videoId);
+    if (!stale(ctx, effect.generation)) begin(ctx, effect, streams, segments);
   } catch (e) {
-    if (state.get().lifecycle.generation !== effect.generation) return;
-    ctx.dispatch({ type: 'resolveFailed', generation: effect.generation, message: describeError(e) });
+    if (!stale(ctx, effect.generation)) fail(ctx, effect.generation, describeError(e));
   }
 }
 

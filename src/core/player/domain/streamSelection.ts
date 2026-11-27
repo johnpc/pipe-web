@@ -12,45 +12,60 @@ export interface SelectionInput {
   canPlay?: (mimeType: string) => boolean;
 }
 
-const defaultCanPlay = (mime: string): boolean => /mp4|m4a|mpeg/i.test(mime);
+type CanPlay = (mimeType: string) => boolean;
+type Streams = SelectionInput['streams'];
+
+const defaultCanPlay: CanPlay = (mime) => /mp4|m4a|mpeg/i.test(mime);
+
+const isOriginalTrack = (a: AudioStream): boolean => !a.audioTrackType || a.audioTrackType === 'ORIGINAL';
+const higherBitrate = (best: AudioStream | null, a: AudioStream): AudioStream =>
+  best === null || a.bitrate > best.bitrate ? a : best;
 
 export function bestAudio(list: AudioStream[], canPlay = defaultCanPlay): AudioStream | null {
   const playable = list.filter((a) => canPlay(a.mimeType));
-  const original = playable.filter((a) => !a.audioTrackType || a.audioTrackType === 'ORIGINAL');
-  const pool = original.length > 0 ? original : playable;
-  return pool.reduce<AudioStream | null>(
-    (best, a) => (best === null || a.bitrate > best.bitrate ? a : best),
-    null,
-  );
+  const original = playable.filter(isOriginalTrack);
+  return (original.length > 0 ? original : playable).reduce<AudioStream | null>(higherBitrate, null);
 }
 
 const qualityPx = (q: string): number => Number.parseInt(q, 10) || 0;
+const isMuxedHd = (v: VideoStream): boolean => !v.videoOnly && qualityPx(v.quality) <= 1080;
+const higherQuality = (best: VideoStream | null, v: VideoStream): VideoStream =>
+  best === null || qualityPx(v.quality) > qualityPx(best.quality) ? v : best;
 
 /** Highest muxed (audio+video) MP4 at or under 1080p. */
 export function bestMuxedVideo(list: VideoStream[], canPlay = defaultCanPlay): VideoStream | null {
   return list
-    .filter((v) => !v.videoOnly && canPlay(v.mimeType) && qualityPx(v.quality) <= 1080)
-    .reduce<VideoStream | null>(
-      (best, v) => (best === null || qualityPx(v.quality) > qualityPx(best.quality) ? v : best),
-      null,
-    );
+    .filter((v) => isMuxedHd(v) && canPlay(v.mimeType))
+    .reduce<VideoStream | null>(higherQuality, null);
 }
+
+const progressive = (s: AudioStream | VideoStream, audioOnly: boolean): PlaybackSource => ({
+  kind: 'progressive',
+  url: s.url,
+  mimeType: s.mimeType,
+  audioOnly,
+});
+
+function audioSource(streams: Streams, canPlay: CanPlay): PlaybackSource | null {
+  const a = bestAudio(streams.audioStreams, canPlay);
+  return a ? progressive(a, true) : null;
+}
+
+function videoSource(streams: Streams, canPlay: CanPlay): PlaybackSource | null {
+  const v = bestMuxedVideo(streams.videoStreams, canPlay);
+  return v ? progressive(v, false) : null;
+}
+
+const hlsSource = (streams: Streams): PlaybackSource | null =>
+  streams.hls ? { kind: 'hls', url: streams.hls } : null;
 
 export function selectSource({
   streams,
   videoMode,
   canPlay = defaultCanPlay,
 }: SelectionInput): PlaybackSource | null {
-  const hls = streams.hls ? { kind: 'hls' as const, url: streams.hls } : null;
+  const hls = hlsSource(streams);
   if (streams.livestream) return hls;
-  if (!videoMode) {
-    const a = bestAudio(streams.audioStreams, canPlay);
-    if (a) return { kind: 'progressive', url: a.url, mimeType: a.mimeType, audioOnly: true };
-    return hls;
-  }
-  if (hls) return hls;
-  const v = bestMuxedVideo(streams.videoStreams, canPlay);
-  if (v) return { kind: 'progressive', url: v.url, mimeType: v.mimeType, audioOnly: false };
-  const a = bestAudio(streams.audioStreams, canPlay);
-  return a ? { kind: 'progressive', url: a.url, mimeType: a.mimeType, audioOnly: true } : null;
+  if (!videoMode) return audioSource(streams, canPlay) ?? hls;
+  return hls ?? videoSource(streams, canPlay) ?? audioSource(streams, canPlay);
 }

@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { describeError } from '../../core/api/client';
 import { useSearch, useSuggestions } from '../../core/api/queries';
+import type { SearchResponse } from '../../core/api/types';
 import { useLibrary } from '../../core/library/libraryContext';
 import { PageHeader } from '../../core/ui/PageHeader';
 import { EmptyState, ErrorState, Skeleton } from '../../core/ui/States';
@@ -8,48 +10,69 @@ import { RequireInstance } from '../instance/RequireInstance';
 import { SearchBox } from './SearchBox';
 import { SearchEmpty } from './SearchEmpty';
 import { SearchResults } from './SearchResults';
+import { EMPTY_INPUT, committed, suggestionQuery, typed, type SearchInput } from './searchInput';
 import { recordSearch } from './searchLogic';
 import { useDebounced } from './useDebounced';
 
-function SearchBody(): ReactNode {
-  const [query, setQuery] = useState('');
-  const [committed, setCommitted] = useState(false);
-  const settled = useDebounced(query);
+function Outcome({ query, results }: { query: string; results: UseQueryResult<SearchResponse> }): ReactNode {
+  if (results.isPending) return <Skeleton />;
+  if (results.isError)
+    return <ErrorState message={describeError(results.error)} onRetry={() => void results.refetch()} />;
+  if (results.data.items.length === 0)
+    return <EmptyState icon="search" title={`No results for “${query}”`} />;
+  return <SearchResults items={results.data.items} />;
+}
+
+/** Suggestions other than what is already typed, at most six. */
+function pickSuggestions(all: string[] | undefined, query: string): string[] {
+  return (all ?? []).filter((s) => s.toLowerCase() !== query.toLowerCase()).slice(0, 6);
+}
+
+interface SearchState {
+  query: string;
+  /** The query once typing has paused — what is actually searched. */
+  settled: string;
+  suggestions: string[];
+  /** Submit / pick: search this now and remember it. */
+  commit: (q: string) => void;
+  type: (v: string) => void;
+}
+
+function useSearchState(): SearchState {
+  const [input, setInput] = useState<SearchInput>(EMPTY_INPUT);
   const { searchHistory } = useLibrary();
-  const results = useSearch(settled);
-  const suggestions = useSuggestions(committed ? '' : query);
-  const commit = (q: string): void => {
-    setQuery(q);
-    setCommitted(true);
-    searchHistory.set((h) => recordSearch(h, q));
+  const suggestions = useSuggestions(suggestionQuery(input));
+  return {
+    query: input.query,
+    settled: useDebounced(input.query),
+    suggestions: pickSuggestions(suggestions.data, input.query),
+    commit: (q) => {
+      setInput(committed(q));
+      searchHistory.set((h) => recordSearch(h, q));
+    },
+    type: (v) => setInput(typed(v)),
   };
+}
+
+function SearchBody(): ReactNode {
+  const s = useSearchState();
+  const results = useSearch(s.settled);
   return (
     <>
       <PageHeader title="Search" />
       <div className="px-4 pt-3">
         <SearchBox
-          value={query}
-          onChange={(v) => {
-            setQuery(v);
-            setCommitted(false);
-          }}
-          onSubmit={() => commit(query)}
-          suggestions={(suggestions.data ?? [])
-            .filter((s) => s.toLowerCase() !== query.toLowerCase())
-            .slice(0, 6)}
-          onPick={commit}
+          value={s.query}
+          onChange={s.type}
+          onSubmit={() => s.commit(s.query)}
+          suggestions={s.suggestions}
+          onPick={s.commit}
         />
       </div>
-      {settled.trim() === '' ? (
-        <SearchEmpty onPick={commit} />
-      ) : results.isPending ? (
-        <Skeleton />
-      ) : results.isError ? (
-        <ErrorState message={describeError(results.error)} onRetry={() => void results.refetch()} />
-      ) : results.data.items.length === 0 ? (
-        <EmptyState icon="search" title={`No results for “${settled}”`} />
+      {s.settled.trim() === '' ? (
+        <SearchEmpty onPick={s.commit} />
       ) : (
-        <SearchResults items={results.data.items} />
+        <Outcome query={s.settled} results={results} />
       )}
     </>
   );

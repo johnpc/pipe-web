@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { harness, item } from '../controller/testHarness';
-import { applySnapshot, bindMediaSession, type SessionLike } from './mediaSessionBinding';
+import { applySnapshot, bindMediaSession, handlers, type SessionLike } from './mediaSessionBinding';
 
 function fakeSession(): SessionLike & {
   handlers: Map<string, MediaSessionActionHandler | null>;
@@ -84,5 +84,13 @@ describe('mediaSessionBinding', () => {
     );
     expect(bare.metadata).toMatchObject({ title: 'Title a' });
     expect(bare.playbackState).toBe('paused');
+  });
+  it('the stop handler stops the controller even where the browser refuses to install it', async () => {
+    const { controller, flush } = harness();
+    controller.playNow([item('a')]);
+    await flush();
+    handlers(controller).stop?.({ action: 'stop' });
+    expect(controller.state.get().queue.items).toEqual([]);
+    expect(controller.state.get().lifecycle.phase.kind).toBe('idle');
   });
 });

@@ -39,6 +39,11 @@ describe('lifecycle', () => {
     expect(reduce(s.state, { type: 'status', status: 'waiting' }).state.phase.kind).toBe('buffering');
     expect(reduce(s.state, { type: 'status', status: 'paused' }).state.phase.kind).toBe('paused');
   });
+  it('a pause cannot demote a failed or idle phase (a rejected play() after failure)', () => {
+    const failed: LifecycleState = { ...loaded(), phase: { kind: 'failed', message: 'x' } };
+    expect(reduce(failed, { type: 'status', status: 'paused' }).state).toBe(failed);
+    expect(reduce(INITIAL_LIFECYCLE, { type: 'status', status: 'paused' }).state).toBe(INITIAL_LIFECYCLE);
+  });
   it('waiting while paused is ignored', () => {
     const paused = reduce(loaded(), { type: 'status', status: 'paused' }).state;
     expect(reduce(paused, { type: 'status', status: 'waiting' }).state).toBe(paused);

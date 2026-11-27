@@ -3,54 +3,29 @@
 // event goes in, a new state and a list of effects come out. The provider only
 // performs effects. `generation` drops async results from a superseded load.
 import type { MediaItem } from '../../library/models';
-
-import type { PlaybackPhase } from './phase';
+import { isActive, type PlaybackPhase } from './phase';
+import {
+  INITIAL_LIFECYCLE,
+  type LifecycleEffect,
+  type LifecycleEvent,
+  type LifecycleState,
+  type Transition,
+} from './lifecycleTypes';
 
 export type { PlaybackPhase } from './phase';
 export { intendsToPlay, statusText } from './phase';
+export type { LifecycleEffect, LifecycleEvent, LifecycleState, Transition } from './lifecycleTypes';
+export { INITIAL_LIFECYCLE } from './lifecycleTypes';
 
-export interface LifecycleState {
-  phase: PlaybackPhase;
-  generation: number;
-  item: MediaItem | null;
-  /** Re-resolve attempts left for this item after a premature end or load failure. */
-  retriesLeft: number;
-  startAt: number;
-}
-
-export type LifecycleEvent =
-  | { type: 'load'; item: MediaItem; startAt: number }
-  | { type: 'resolved'; generation: number }
-  | { type: 'resolveFailed'; generation: number; message: string }
-  | { type: 'playerStarted' }
-  | { type: 'status'; status: 'playing' | 'paused' | 'waiting' }
-  | { type: 'ended'; reached: number; expected: number }
-  | { type: 'loadFailed'; message: string }
-  | { type: 'pause' }
-  | { type: 'resume' }
-  | { type: 'restored'; item: MediaItem; startAt: number }
-  | { type: 'stop' };
-
-export type LifecycleEffect =
-  | { type: 'resolve'; item: MediaItem; generation: number }
-  | { type: 'play' }
-  | { type: 'pause' }
-  | { type: 'advance' }
-  | { type: 'surfaceError'; message: string };
-
-export const INITIAL_LIFECYCLE: LifecycleState = {
-  phase: { kind: 'idle' },
-  generation: 0,
-  item: null,
-  retriesLeft: 1,
-  startAt: 0,
-};
 const RETRIES = 1;
 
-export interface Transition {
-  state: LifecycleState;
-  effects: LifecycleEffect[];
-}
+type On<K extends LifecycleEvent['type']> = Extract<LifecycleEvent, { type: K }>;
+
+const unchanged = (s: LifecycleState): Transition => ({ state: s, effects: [] });
+const same = (s: LifecycleState, phase: PlaybackPhase, effects: LifecycleEffect[] = []): Transition => ({
+  state: { ...s, phase },
+  effects,
+});
 
 function startLoad(s: LifecycleState, item: MediaItem, startAt: number, retriesLeft: number): Transition {
   const generation = s.generation + 1;
@@ -68,46 +43,70 @@ function retryOrFail(s: LifecycleState, message: string, startAt: number): Trans
   };
 }
 
+function onResolved(s: LifecycleState, e: On<'resolved'>): Transition {
+  return e.generation === s.generation ? same(s, { kind: 'loading' }, [{ type: 'play' }]) : unchanged(s);
+}
+
+function onResolveFailed(s: LifecycleState, e: On<'resolveFailed'>): Transition {
+  return e.generation === s.generation ? retryOrFail(s, e.message, s.startAt) : unchanged(s);
+}
+
+/**
+ * 'waiting' only means buffering while the engine is meant to be playing, and an element
+ * pause (or a rejected play()) cannot demote a terminal `failed` / `idle` phase.
+ */
+function onStatus(s: LifecycleState, status: On<'status'>['status']): Transition {
+  if (status === 'playing') return same(s, { kind: 'playing' });
+  const terminal = s.phase.kind === 'failed' || s.phase.kind === 'idle';
+  if (status === 'paused') return terminal ? unchanged(s) : same(s, { kind: 'paused' });
+  return isActive(s.phase) ? same(s, { kind: 'buffering' }) : unchanged(s);
+}
+
+/** An end more than 2 s short of the expected duration is a broken stream, not a finished item. */
+function onEnded(s: LifecycleState, e: On<'ended'>): Transition {
+  if (e.reached + 2 < e.expected) return retryOrFail(s, 'Stream ended early', e.reached);
+  return same(s, s.phase, [{ type: 'advance' }]);
+}
+
+function onPause(s: LifecycleState): Transition {
+  return s.phase.kind === 'idle' ? unchanged(s) : same(s, { kind: 'paused' }, [{ type: 'pause' }]);
+}
+
+function onResume(s: LifecycleState): Transition {
+  return same(s, s.phase.kind === 'paused' ? { kind: 'playing' } : s.phase, [{ type: 'play' }]);
+}
+
+function onRestored(s: LifecycleState, e: On<'restored'>): Transition {
+  return { state: { ...s, phase: { kind: 'paused' }, item: e.item, startAt: e.startAt }, effects: [] };
+}
+
+function onStop(s: LifecycleState): Transition {
+  return { state: { ...INITIAL_LIFECYCLE, generation: s.generation + 1 }, effects: [{ type: 'pause' }] };
+}
+
 export function reduce(s: LifecycleState, e: LifecycleEvent): Transition {
-  const same = (phase: PlaybackPhase, effects: LifecycleEffect[] = []): Transition => ({
-    state: { ...s, phase },
-    effects,
-  });
   switch (e.type) {
     case 'load':
       return startLoad(s, e.item, e.startAt, RETRIES);
     case 'resolved':
-      return e.generation === s.generation
-        ? same({ kind: 'loading' }, [{ type: 'play' }])
-        : { state: s, effects: [] };
+      return onResolved(s, e);
     case 'resolveFailed':
-      return e.generation === s.generation ? retryOrFail(s, e.message, s.startAt) : { state: s, effects: [] };
+      return onResolveFailed(s, e);
     case 'playerStarted':
-      return same({ kind: 'buffering' });
+      return same(s, { kind: 'buffering' });
     case 'status':
-      return reduceStatus(s, e.status);
+      return onStatus(s, e.status);
     case 'ended':
-      return e.reached + 2 < e.expected
-        ? retryOrFail(s, 'Stream ended early', e.reached)
-        : same(s.phase, [{ type: 'advance' }]);
+      return onEnded(s, e);
     case 'loadFailed':
       return retryOrFail(s, e.message, s.startAt);
     case 'pause':
-      return s.phase.kind === 'idle'
-        ? { state: s, effects: [] }
-        : same({ kind: 'paused' }, [{ type: 'pause' }]);
+      return onPause(s);
     case 'resume':
-      return same(s.phase.kind === 'paused' ? { kind: 'playing' } : s.phase, [{ type: 'play' }]);
+      return onResume(s);
     case 'restored':
-      return { state: { ...s, phase: { kind: 'paused' }, item: e.item, startAt: e.startAt }, effects: [] };
+      return onRestored(s, e);
     case 'stop':
-      return { state: { ...INITIAL_LIFECYCLE, generation: s.generation + 1 }, effects: [{ type: 'pause' }] };
+      return onStop(s);
   }
-}
-
-function reduceStatus(s: LifecycleState, status: 'playing' | 'paused' | 'waiting'): Transition {
-  if (status === 'playing') return { state: { ...s, phase: { kind: 'playing' } }, effects: [] };
-  if (status === 'paused') return { state: { ...s, phase: { kind: 'paused' } }, effects: [] };
-  const intends = s.phase.kind === 'playing' || s.phase.kind === 'loading' || s.phase.kind === 'buffering';
-  return { state: intends ? { ...s, phase: { kind: 'buffering' } } : s, effects: [] };
 }
