@@ -1,16 +1,15 @@
 // The player: owns the snapshot store, feeds events through the lifecycle
 // reducer, performs effects, and exposes the actions the UI calls. React only
 // subscribes to `state` (useStore) and calls these methods.
-import { createStore, type Store } from '../../store/store';
+import type { Store } from '../../store/store';
+import { applyAudioPrefs, createSnapshotStore } from './snapshotStore';
 import { reduce, type LifecycleEffect, type LifecycleEvent } from '../domain/lifecycle';
 import { isActive } from '../domain/phase';
 import type { ControllerDeps } from './deps';
 import { perform, type EffectContext } from './effects';
 import { bindEngine } from './engineBridge';
-import { playerKv, type PersistedPlayer } from './persistence';
 import { phaseOf, type PlayerSnapshot } from './playerState';
 import { createQueueActions, type QueueActions } from './queueActions';
-import { restoreSnapshot } from './restore';
 import { createSessionCommands, type SessionCommands } from './sessionCommands';
 import { createTransportActions, type TransportActions } from './transportActions';
 
@@ -25,35 +24,10 @@ export interface PlayerController extends QueueActions, TransportActions {
   clearSkipToast(): void;
   /** Decoded video frames so far (−1 when unknown). */
   videoFrames(): number;
+  /** The last engine events, newest last — what a bug report or a failing CI step needs. */
+  engineLog(): readonly string[];
   /** Starts listening to the engine; returns the unbind. Called from the provider's effect (StrictMode-safe). */
   bind(): () => void;
-}
-
-const persisted = (s: PlayerSnapshot): PersistedPlayer => ({
-  items: s.queue.items,
-  index: s.queue.index,
-  videoMode: s.videoMode,
-  rate: s.rate,
-  position: s.currentTime,
-  volume: s.volume,
-  muted: s.muted,
-});
-
-/** Volume, mute and speed survive a reload; the element learns them when the UI binds. */
-function applyAudioPrefs(deps: ControllerDeps, s: PlayerSnapshot): void {
-  deps.engine.setVolume(s.volume);
-  deps.engine.setMuted(s.muted);
-  deps.engine.setRate(s.rate);
-}
-
-/** The snapshot store: restored from the persisted queue on creation, mirrored back on every change. */
-function createSnapshotStore(deps: ControllerDeps): Store<PlayerSnapshot> {
-  const kv = playerKv(deps.storage);
-  return createStore<PlayerSnapshot>({
-    get: () => restoreSnapshot(kv.get(), deps),
-    set: (s) => kv.set(persisted(s)),
-    clear: kv.clear,
-  });
 }
 
 /** Runs one event through the reducer and publishes the new lifecycle; returns what to perform. */
@@ -90,20 +64,42 @@ function playbackCommands(
   };
 }
 
+function diagnostics(
+  deps: ControllerDeps,
+  log: string[],
+): Pick<PlayerController, 'videoFrames' | 'engineLog' | 'element'> {
+  return { videoFrames: () => deps.engine.videoFrames(), engineLog: () => log, element: deps.engine.element };
+}
+
+interface Wired {
+  ctx: EffectContext;
+  session: SessionCommands;
+}
+
+/** Binding applies the persisted audio prefs, then routes engine events through the bridge. */
+function binder(
+  deps: ControllerDeps,
+  state: Store<PlayerSnapshot>,
+  w: Wired,
+  log: string[],
+): () => () => void {
+  return () => {
+    applyAudioPrefs(deps, state.get());
+    return bindEngine({ deps, state, dispatch: w.ctx.dispatch, stopForSleep: w.session.stop, log });
+  };
+}
+
 export function createPlayerController(deps: ControllerDeps): PlayerController {
   const state = createSnapshotStore(deps);
-  const { ctx, session } = wire(deps, state);
+  const log: string[] = [];
+  const w = wire(deps, state);
   return {
-    ...createQueueActions(state, session.playIndex, session.load),
-    ...createTransportActions(deps, state, session.playIndex, session.load),
-    ...playbackCommands(state, session, ctx.dispatch),
+    ...createQueueActions(state, w.session.playIndex, w.session.load),
+    ...createTransportActions(deps, state, w.session.playIndex, w.session.load),
+    ...playbackCommands(state, w.session, w.ctx.dispatch),
+    ...diagnostics(deps, log),
     state,
-    element: deps.engine.element,
     clearSkipToast: () => state.set((s) => ({ ...s, lastSkip: null })),
-    videoFrames: () => deps.engine.videoFrames(),
-    bind: () => {
-      applyAudioPrefs(deps, state.get());
-      return bindEngine({ deps, state, dispatch: ctx.dispatch, stopForSleep: session.stop });
-    },
+    bind: binder(deps, state, w, log),
   };
 }

@@ -47,7 +47,9 @@ Then('the player phase becomes {string}', async ({ world }, phase: string) =>
     .poll(
       async () => {
         const p = await world.player();
-        return p.phase === 'failed' && phase !== 'failed' ? `failed: ${p.error ?? 'unknown'}` : p.phase;
+        return p.phase === 'failed' && phase !== 'failed'
+          ? `failed: ${p.error ?? 'unknown'} | ${p.log.join(' → ')}`
+          : p.phase;
       },
       { timeout: 15_000 },
     )

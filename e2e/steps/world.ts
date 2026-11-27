@@ -17,6 +17,7 @@ export interface PlayerProbe {
   videoFrames: number;
   volume: number;
   muted: boolean;
+  log: string[];
 }
 
 export interface PipeWorld {
@@ -81,6 +82,7 @@ export const test = base.extend<{ world: PipeWorld }>({
               videoFrames: -1,
               volume: 1,
               muted: false,
+              log: [],
             },
         ),
       async seeText(text) {

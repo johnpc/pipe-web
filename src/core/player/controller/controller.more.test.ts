@@ -142,4 +142,16 @@ describe('PlayerController codec fallback', () => {
     expect(engine.calls.filter((c) => c === 'play').length).toBe(plays);
     expect(controller.state.get().lifecycle.phase.kind).toBe('paused');
   });
+  it('keeps a short engine event log with file names', async () => {
+    const { controller, engine, flush } = harness();
+    controller.playNow([item('a')]);
+    await flush();
+    Object.defineProperty(engine.element, 'currentSrc', { value: 'https://m/a.m4a?x', configurable: true });
+    engine.emit({ type: 'playing' });
+    engine.emit({ type: 'time', currentTime: 1, duration: 30 });
+    engine.emit({ type: 'error', message: 'decode error' });
+    expect(controller.engineLog()).toEqual(['playing [a.m4a]', 'error: decode error [a.m4a]']);
+    for (let i = 0; i < 30; i++) engine.emit({ type: 'waiting' });
+    expect(controller.engineLog()).toHaveLength(24);
+  });
 });

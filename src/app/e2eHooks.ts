@@ -17,6 +17,8 @@ export interface PlayerProbe {
   videoFrames: number;
   volume: number;
   muted: boolean;
+  /** Recent engine events, newest last. */
+  log: string[];
 }
 
 export interface PipeTestHooks {
@@ -48,6 +50,7 @@ export function probe(controller: PlayerController): PlayerProbe {
     videoFrames: controller.videoFrames(),
     volume: s.volume,
     muted: s.muted,
+    log: [...controller.engineLog()],
   };
 }
 

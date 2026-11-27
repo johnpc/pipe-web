@@ -8,6 +8,23 @@ import { onTime, type TickContext } from './progress';
 
 export interface BridgeContext extends TickContext {
   dispatch: (e: LifecycleEvent) => void;
+  /** Recent engine events (newest last) for diagnostics; `time` ticks are not kept. */
+  log?: string[];
+}
+
+export const LOG_SIZE = 24;
+
+/** "playing", "error: decode error (audio.webm)" … with the loaded source's file name. */
+export function describeEvent(e: EngineEvent, src: string): string {
+  const file = src.split('?')[0]?.split('/').pop() ?? '';
+  const detail = e.type === 'error' ? `: ${e.message}` : '';
+  return `${e.type}${detail}${file ? ` [${file}]` : ''}`;
+}
+
+function remember(ctx: BridgeContext, e: EngineEvent): void {
+  if (!ctx.log || e.type === 'time') return;
+  ctx.log.push(describeEvent(e, ctx.deps.engine.element.currentSrc));
+  if (ctx.log.length > LOG_SIZE) ctx.log.shift();
 }
 
 type Status = Extract<LifecycleEvent, { type: 'status' }>['status'];
@@ -49,6 +66,7 @@ function whileActive(ctx: BridgeContext, e: ActiveEvent): void {
 }
 
 export function translate(ctx: BridgeContext, e: EngineEvent): void {
+  remember(ctx, e);
   const phase = ctx.state.get().lifecycle.phase.kind;
   if (e.type === 'playing' || e.type === 'waiting') status(ctx, e.type);
   else if (e.type === 'pause') onPause(ctx, phase);
