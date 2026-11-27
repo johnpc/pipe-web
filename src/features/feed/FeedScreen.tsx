@@ -4,6 +4,7 @@ import { useLibrary } from '../../core/library/libraryContext';
 import { useSettings } from '../../core/settings/useSettings';
 import { useStore } from '../../core/store/useStore';
 import { PageHeader } from '../../core/ui/PageHeader';
+import { useLayout } from '../../core/ui/useMediaQuery';
 import { EmptyState, ErrorState, Skeleton } from '../../core/ui/States';
 import { RequireInstance } from '../instance/RequireInstance';
 import { ContinueListening } from './ContinueListening';
@@ -38,11 +39,17 @@ function FeedOutcome({ feed, sort }: { feed: FeedData; sort: FeedSort }): ReactN
 function FeedBody(): ReactNode {
   const [sort, setSort] = useState<FeedSort>('newest');
   const feed = useFeed();
+  const layout = useLayout();
   return (
     <>
       <PageHeader title="Feed" top>
-        {feed.followingCount > 0 ? <FeedControls sort={sort} onSort={setSort} /> : null}
+        {feed.followingCount > 0 && layout !== 'phone' ? <FeedControls sort={sort} onSort={setSort} /> : null}
       </PageHeader>
+      {feed.followingCount > 0 && layout === 'phone' ? (
+        <div className="flex items-center gap-2 px-4 pt-3" data-testid="feed-controls">
+          <FeedControls sort={sort} onSort={setSort} />
+        </div>
+      ) : null}
       <ContinueListening />
       <FeedOutcome feed={feed} sort={sort} />
       <TrendingSection />
