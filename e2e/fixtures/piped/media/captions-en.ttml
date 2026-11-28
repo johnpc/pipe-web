@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en">
+  <body>
+    <div>
+      <p begin="00:00:00.000" end="00:00:04.000">Welcome to the pipe demo clip.</p>
+      <p begin="00:00:04.000" end="00:00:09.000">These colour bars count the seconds<br/>as the clock runs.</p>
+      <p begin="00:00:09.000" end="00:00:15.000">The sponsor segment was five to nine.</p>
+      <p begin="00:00:15.000" end="00:00:22.000">Tap a line to jump &amp; the player follows along.</p>
+      <p begin="00:00:22.000" end="00:00:30.000">That is the end of the transcript.</p>
+    </div>
+  </body>
+</tt>

@@ -59,6 +59,10 @@ jobs:
             error-recovery,
             detail,
             layouts,
+            player-tabs,
+            transcript,
+            audio-language,
+            fallback-instance,
           ]
     steps:
       - uses: actions/checkout@v4
