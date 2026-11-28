@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StreamResponse } from '../../core/api/types';
-import { currentChapter, detailKind, itemFromStreams } from './detailLogic';
+import { currentChapter, detailKind, itemFromStreams, relatedItems, streamMeta } from './detailLogic';
 
 const base: StreamResponse = {
   title: 'T',
@@ -47,5 +47,26 @@ describe('detailLogic', () => {
     expect(detailKind({ ...base, uploadDate: '2000-01-01' })).toBe('unavailable');
     expect(detailKind({ ...base, uploadDate: '2000-01-02' }, Date.parse('2000-01-01'))).toBe('premiere');
     expect(detailKind({ ...base })).toBe('unavailable');
+  });
+  it('turns related streams into items, skipping playlists (which have no title)', () => {
+    const related = [
+      { url: '/watch?v=a1', title: 'A', thumbnail: 't', duration: 10, uploaderName: 'U' },
+      { url: '/playlist?list=PL1', thumbnail: 't', duration: 0 } as unknown as {
+        url: string;
+        title: string;
+        thumbnail: string;
+        duration: number;
+      },
+    ];
+    expect(relatedItems({ ...base, relatedStreams: related }).map((i) => i.videoId)).toEqual(['a1']);
+    expect(relatedItems(undefined)).toEqual([]);
+    expect(relatedItems(base)).toEqual([]);
+  });
+  it('joins whichever meta parts the instance supplied', () => {
+    expect(
+      streamMeta({ ...base, views: 1_200_000, likes: 45_000, uploadDate: '2026-06-27T09:00:05Z' }, 'UTC'),
+    ).toBe('1.2M views · 45K likes · Jun 27, 2026');
+    expect(streamMeta({ ...base, uploadDate: 'soon' })).toBe('');
+    expect(streamMeta(undefined)).toBe('');
   });
 });

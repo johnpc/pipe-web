@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestAudio, bestMuxedVideo, rankSources, selectSource } from './streamSelection';
+import { activeAudioLanguage, bestAudio, bestMuxedVideo, rankSources, selectSource } from './streamSelection';
 
 const audio = [
   { url: 'a-low', bitrate: 64, mimeType: 'audio/mp4' },
@@ -129,5 +129,65 @@ describe('streamSelection', () => {
         videoMode: true,
       }),
     ).toEqual([]);
+  });
+  describe('audio language', () => {
+    const dubbed = [
+      {
+        url: 'en-m4a',
+        bitrate: 32,
+        mimeType: 'audio/mp4',
+        audioTrackLocale: 'en',
+        audioTrackType: 'ORIGINAL',
+      },
+      {
+        url: 'en-webm',
+        bitrate: 48,
+        mimeType: 'audio/webm',
+        audioTrackLocale: 'en',
+        audioTrackType: 'ORIGINAL',
+      },
+      { url: 'es-m4a', bitrate: 32, mimeType: 'audio/mp4', audioTrackLocale: 'es', audioTrackType: 'DUBBED' },
+      {
+        url: 'en-ad',
+        bitrate: 999,
+        mimeType: 'audio/mp4',
+        audioTrackLocale: 'en',
+        audioTrackType: 'DESCRIPTIVE',
+      },
+    ];
+    const streams = { hls: null, audioStreams: dubbed, videoStreams: [] };
+    const all = (): boolean => true;
+    it('prefers the chosen language over bitrate and never audio description', () => {
+      expect(bestAudio(dubbed, all)?.url).toBe('en-webm');
+      expect(bestAudio(dubbed, all, 'es')?.url).toBe('es-m4a');
+      expect(bestAudio(dubbed, all, 'fr')?.url).toBe('en-webm');
+      expect(bestAudio(dubbed, all, 'original')?.url).toBe('en-webm');
+    });
+    it('ranks every family of the wanted language and never another language as a fallback', () => {
+      const urls = (lang: string): string[] =>
+        rankSources({ streams, videoMode: false, canPlay: all, audioLanguage: lang }).map((s) => s.url);
+      expect(urls('en')).toEqual(['en-webm', 'en-m4a']);
+      expect(urls('es')).toEqual(['es-m4a']);
+      expect(urls('fr')).toEqual(['en-webm', 'en-m4a']);
+      expect(
+        rankSources({ streams, videoMode: false, canPlay: (m) => m.includes('mp4') }).map((s) => s.url),
+      ).toEqual(['en-m4a']);
+    });
+    it('composes the video-only track with the chosen language', () => {
+      const videoOnly = [{ url: 'v', quality: '720p', mimeType: 'video/mp4', videoOnly: true }];
+      const first = rankSources({
+        streams: { ...streams, videoStreams: videoOnly },
+        videoMode: true,
+        canPlay: all,
+        audioLanguage: 'es',
+      })[0];
+      expect(first).toEqual({ kind: 'composed', url: 'v', audioUrl: 'es-m4a', mimeType: 'video/mp4' });
+    });
+    it('reports the locale that will play', () => {
+      expect(activeAudioLanguage(streams, 'es', all)).toBe('es');
+      expect(activeAudioLanguage(streams, 'fr', all)).toBe('en');
+      expect(activeAudioLanguage({ hls: 'h', audioStreams: [], videoStreams: [] }, 'es')).toBeNull();
+      expect(activeAudioLanguage({ hls: null, audioStreams: audio, videoStreams: [] }, 'es')).toBeNull();
+    });
   });
 });

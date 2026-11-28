@@ -147,3 +147,14 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   library's HLS master used to list its audio-only variant first (black video in Safari); fixed
   in johnpc/pipe#82 and redeployed. `scripts/verify-real-video.mjs` proves frames + PiP against a
   real instance in Chromium; Safari is verified by hand (Playwright WebKit has no LAN/network here).
+- **2026-11-27** Parity pass from John's review: the full player gained pipe's tabs (Queue,
+  Up Next, Chapters, Info, Comments, Transcript) instead of a link to the watch page; the
+  transcript ports `TranscriptLogic` (TTML cues via the instance's `subtitles`, best
+  human/English track, tap-to-seek, find, copy); audio language (`AudioLanguageLogic`
+  port, per-item override, Settings preference); fallback instance with a sticky 5-minute
+  route (`instanceRoute.ts`, `failover.ts`; a reached instance's own verdict is final);
+  search filter (Piped `filter=`); Share (Web Share API, else copy the page link); Settings →
+  Diagnostics (engine log). Not ported: Chromecast (the web sender is Chrome-only, loads
+  from Google's CDN, and the default receiver cannot combine YouTube's separate tracks or
+  read its CORS-less HLS) — AirPlay via Safari's target picker and audio-only casting are
+  the realistic options if asked.

@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { piped } from '../../core/api/piped';
-import { useInstance } from '../../core/api/queries';
+import { pipedFailover, type Instances } from '../../core/api/failover';
+import { useInstances } from '../../core/api/queryHelpers';
 import type { ChannelResponse, RelatedStream } from '../../core/api/types';
 import { failed, initialPages, received, startLoading, tokenToLoad, type Pages } from './pagination';
 
@@ -11,11 +11,16 @@ export interface ChannelPages {
   loadMore: () => void;
 }
 
-function fetchMore(base: string, id: string, pages: Pages, setPages: Dispatch<SetStateAction<Pages>>): void {
+function fetchMore(
+  base: Instances,
+  id: string,
+  pages: Pages,
+  setPages: Dispatch<SetStateAction<Pages>>,
+): void {
   const token = tokenToLoad(pages);
   if (!token) return;
   setPages(startLoading);
-  piped.channelNextPage(base, id, token).then(
+  pipedFailover.channelNextPage(base, id, token).then(
     (page) => setPages((s) => received(s, page)),
     () => setPages(failed),
   );
@@ -23,7 +28,7 @@ function fetchMore(base: string, id: string, pages: Pages, setPages: Dispatch<Se
 
 /** "Load more" over Piped's nextpage token (see pagination.ts). */
 export function useChannelPages(channel: ChannelResponse): ChannelPages {
-  const base = useInstance();
+  const base = useInstances();
   const [pages, setPages] = useState<Pages>(() => initialPages(channel.nextpage));
   return {
     extra: pages.items,

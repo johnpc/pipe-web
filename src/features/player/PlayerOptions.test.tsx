@@ -41,4 +41,21 @@ describe('PlayerOptions', () => {
     });
     expect(screen.getByRole('button', { name: 'Exit PiP' })).toBeInTheDocument();
   });
+  it("offers the item's audio languages only when there is a choice and switches the track", async () => {
+    const { controller, engine, flush } = renderApp(<PlayerOptions />);
+    expect(screen.queryByRole('combobox', { name: 'Audio language' })).toBeNull();
+    await act(async () => {
+      controller.playNow([mediaItem('a')]);
+      await flush();
+    });
+    const select = screen.getByRole('combobox', { name: 'Audio language' });
+    expect(select).toHaveValue('en');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
+      expect.arrayContaining(['Original', 'English', 'Spanish']),
+    );
+    await userEvent.selectOptions(select, 'es');
+    await act(flush);
+    expect(engine.loads.at(-1)?.source.url).toContain('lang=es');
+    expect(screen.getByRole('combobox', { name: 'Audio language' })).toHaveValue('es');
+  });
 });

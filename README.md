@@ -13,18 +13,28 @@ No account. No ads. No tracking. No server of ours — you bring the Piped insta
 - **Audio-first playback** with an audio/video toggle per item; HLS (native on Safari,
   hls.js elsewhere) or progressive MP4/M4A.
 - **Mini player + full player**: artwork, scrubber, ±10 s, previous/next, speed
-  (0.75–3×), sleep timer (minutes or end of episode), picture-in-picture.
+  (0.75–3×), sleep timer (minutes or end of episode), picture-in-picture, full screen, and
+  the iOS app's player tabs: Queue, Up Next, Chapters, Info, Comments, Transcript.
+- **Transcript** from the instance's caption tracks: read along with the playhead, tap a
+  line to jump, find in transcript, copy it. Also on the video page.
+- **Audio language** for dubbed videos: pick the track in the player, set a preferred
+  language in Settings (original, English, or any of YouTube's dub languages).
+- **Fallback instance**: when your primary Piped instance is unreachable, requests go to a
+  second one for a while and come back by themselves.
 - **Queue**: play next, add to queue, reorder, remove; the queue and position survive a
   reload.
 - **Lock screen / media keys** through the Media Session API.
 - **SponsorBlock** auto-skips sponsors, self-promo, intros and outros (on by default, with a toast).
 - **Resume where you left off**: positions remembered per video; watched items marked.
-- **Search** as you type, with suggestions, recent searches, and channel chips drawn from
-  the instance's trending uploaders. Channels, playlists and videos in the results.
+- **Search** as you type, with suggestions, recent searches, channel chips drawn from the
+  instance's trending uploaders, and a filter for videos, channels or playlists (or all).
 - **Feed** of followed channels (newest first, sort, hide watched) with a live & upcoming
   section, a continue-listening shelf and Trending.
 - **Channel pages** (videos, shorts, live, playlists, load more), **playlists** (play all,
-  save), **video detail** (description, chapters that seek, comments, related).
+  save), **video detail** (description, chapters that seek, comments, transcript, related,
+  share link).
+- **Diagnostics** in Settings: the player's recent engine events, copyable for a bug report;
+  nothing leaves the browser.
 - **Three layouts from one app**: phone (tab bar + mini player sheet), tablet (sidebar),
   desktop (sidebar + permanent Now Playing column). Light and dark follow the OS.
   Installable as a PWA.

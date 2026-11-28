@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useComments } from '../../core/api/queries';
 import type { Comment } from '../../core/api/types';
 import { compactCount } from '../../core/format/time';
-import { Button } from '../../core/ui/Button';
 import { RichText } from '../../core/ui/RichText';
+import { EmptyState } from '../../core/ui/States';
 import { Thumb } from '../../core/ui/Thumb';
+import { Disclosure } from './Disclosure';
 
 function CommentItem({ c }: { c: Comment }): ReactNode {
   return (
@@ -29,6 +30,7 @@ function CommentThread({ videoId }: { videoId: string }): ReactNode {
   if (comments.isPending) return <p className="py-3 text-sm text-muted">Loading comments…</p>;
   if (comments.isError || comments.data.disabled)
     return <p className="py-3 text-sm text-muted">Comments are turned off for this video.</p>;
+  if (comments.data.comments.length === 0) return <EmptyState icon="comment" title="No comments" />;
   return (
     <ul className="flex flex-col gap-4 pt-2">
       {comments.data.comments.map((c) => (
@@ -38,17 +40,11 @@ function CommentThread({ videoId }: { videoId: string }): ReactNode {
   );
 }
 
-export function Comments({ videoId }: { videoId: string }): ReactNode {
-  const [open, setOpen] = useState(false);
+/** Collapsed behind "Show" on the detail page; `autoOpen` loads at once (the player's Comments tab). */
+export function Comments({ videoId, autoOpen = false }: { videoId: string; autoOpen?: boolean }): ReactNode {
   return (
-    <section aria-label="Comments" data-testid="comments">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-muted">Comments</h3>
-        <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? 'Hide' : 'Show'}
-        </Button>
-      </div>
-      {open ? <CommentThread videoId={videoId} /> : null}
-    </section>
+    <Disclosure title="Comments" testId="comments" defaultOpen={autoOpen}>
+      <CommentThread videoId={videoId} />
+    </Disclosure>
   );
 }

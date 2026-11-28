@@ -4,7 +4,7 @@ import { statusText } from '../../core/player/domain/lifecycle';
 import { usePlayer } from '../../core/player/react/usePlayer';
 import { Icon } from '../../core/ui/Icon';
 import { PlayerOptions } from './PlayerOptions';
-import { QueueList } from './QueueList';
+import { PlayerTabs } from './PlayerTabsView';
 import { Scrubber } from './Scrubber';
 import { Transport } from './Transport';
 import { VideoSurface } from './VideoSurface';
@@ -54,14 +54,7 @@ export function NowPlayingBody({ onNavigate }: { onNavigate?: () => void }): Rea
       <Scrubber />
       <Transport />
       <PlayerOptions />
-      <Link
-        to={`/watch/${item.videoId}`}
-        className="text-center text-sm text-accent hover:underline"
-        onClick={onNavigate}
-      >
-        Details, chapters &amp; comments
-      </Link>
-      <QueueList />
+      <PlayerTabs item={item} onNavigate={onNavigate} />
     </div>
   );
 }

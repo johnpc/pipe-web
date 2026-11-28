@@ -18,6 +18,7 @@ describe('e2eHooks', () => {
       duration: 0,
       queue: [],
       index: -1,
+      audioLanguage: null,
     });
     hooks.setSettings({ instance: 'x' });
     hooks.follow([{ id: 'c', name: 'C', thumbnail: '' }]);
@@ -34,6 +35,7 @@ describe('e2eHooks', () => {
       currentTime: 10,
       queue: ['Title a'],
       index: 0,
+      audioLanguage: null,
     });
   });
 });

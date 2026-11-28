@@ -13,6 +13,14 @@ describe('parseSettings', () => {
     expect(parseSettings(null)).toBeNull();
     expect(parseSettings('x')).toBeNull();
   });
+  it('defaults to English dubs and no fallback instance', () => {
+    expect(DEFAULT_SETTINGS.audioLanguage).toBe('en');
+    expect(DEFAULT_SETTINGS.fallbackInstance).toBe('');
+    expect(parseSettings({ audioLanguage: 'es', fallbackInstance: 'https://b' })).toMatchObject({
+      audioLanguage: 'es',
+      fallbackInstance: 'https://b',
+    });
+  });
   it('knows when an instance is configured', () => {
     expect(isConfigured(DEFAULT_SETTINGS)).toBe(false);
     expect(isConfigured({ instance: 'https://a' })).toBe(true);

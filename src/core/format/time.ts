@@ -54,3 +54,10 @@ export function formatPremiere(epochMs: number, timeZone?: string): string {
   const time = new Intl.DateTimeFormat('en', { timeStyle: 'short', ...zone }).format(epochMs);
   return `${date} · ${time}`;
 }
+
+/** An ISO upload date → "Jun 27, 2026" in the viewer's zone (`timeZone` pins it for tests); unparsable → "". */
+export function formatDate(iso: string | null | undefined, timeZone?: string): string {
+  const ms = iso ? Date.parse(iso) : Number.NaN;
+  if (Number.isNaN(ms)) return '';
+  return new Intl.DateTimeFormat('en', { dateStyle: 'medium', ...(timeZone ? { timeZone } : {}) }).format(ms);
+}

@@ -13,7 +13,7 @@ describe('NowPlayingBody', () => {
     renderApp(<NowPlayingBody />);
     expect(screen.getByText('Nothing playing')).toBeInTheDocument();
   });
-  it('shows the item with channel and detail links, and the status line', async () => {
+  it('shows the item, the status line and the queue tab, and reaches the detail page from Info', async () => {
     const onNavigate = vi.fn();
     const { controller, engine, flush } = renderApp(<NowPlayingBody onNavigate={onNavigate} />, {
       routes: { '/channel/:id': <p>channel page</p>, '/watch/:id': <p>watch page</p> },
@@ -27,7 +27,9 @@ describe('NowPlayingBody', () => {
     act(() => engine.emit({ type: 'playing' }));
     expect(screen.queryByTestId('player-status')).toBeNull();
     expect(screen.getByTestId('queue')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Details, chapters & comments' }));
+    expect(screen.getByRole('tab', { name: 'Queue' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Info' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Open details page' }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(screen.getByText('watch page')).toBeInTheDocument();
   });

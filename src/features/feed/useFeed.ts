@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { piped } from '../../core/api/piped';
-import { useInstance } from '../../core/api/queries';
+import { pipedFailover as piped } from '../../core/api/failover';
+import { useInstances } from '../../core/api/queries';
 import { useLibrary } from '../../core/library/libraryContext';
 import { mediaItemFrom, type MediaItem } from '../../core/library/models';
 import { useStore } from '../../core/store/useStore';
@@ -17,12 +17,13 @@ export interface FeedData {
 
 /** Fan-out fetch of every followed channel's uploads (pipe's FeedLoader.fetch). */
 export function useFeed(): FeedData {
-  const base = useInstance();
+  const instances = useInstances();
+  const base = instances.primary;
   const following = useStore(useLibrary().following);
   const queries = useQueries({
     queries: following.map((ch) => ({
       queryKey: ['channel', base, ch.id],
-      queryFn: ({ signal }: { signal: AbortSignal }) => piped.channel(base, ch.id, { signal }),
+      queryFn: ({ signal }: { signal: AbortSignal }) => piped.channel(instances, ch.id, { signal }),
       enabled: base !== '',
       staleTime: 5 * 60_000,
     })),

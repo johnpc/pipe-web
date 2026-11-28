@@ -17,6 +17,8 @@ export interface PlayerProbe {
   videoFrames: number;
   volume: number;
   muted: boolean;
+  /** The locale the current item plays in (resolved on load) — proves a language switch reloaded it. */
+  audioLanguage: string | null;
   /** Recent engine events, newest last. */
   log: string[];
 }
@@ -50,6 +52,7 @@ export function probe(controller: PlayerController): PlayerProbe {
     videoFrames: controller.videoFrames(),
     volume: s.volume,
     muted: s.muted,
+    audioLanguage: s.audioLanguage,
     log: [...controller.engineLog()],
   };
 }

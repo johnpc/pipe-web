@@ -28,7 +28,9 @@ describe('WatchActions', () => {
     expect(screen.queryByRole('button', { name: 'Play next' })).toBeNull();
     rerender(<WatchActions item={item} kind="premiere" />);
     expect(screen.queryByTestId('play-button')).toBeNull();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    // Save and Share stay; nothing that would start playback.
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByTestId('play-button')).toBeNull();
     rerender(<WatchActions item={item} kind="unavailable" />);
     expect(screen.getByRole('button', { name: 'Save for later' })).toBeInTheDocument();
   });

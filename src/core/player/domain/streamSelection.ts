@@ -1,6 +1,7 @@
 // Which URL to hand the engine for an item, given the mode and what the
 // instance offered. Pure, so every rule is a unit test.
 import type { AudioStream, StreamResponse, VideoStream } from '../../api/types';
+import { ENGLISH, languageCandidates } from './audioLanguage';
 import { composedCandidates } from './composedSelection';
 
 export type PlaybackSource =
@@ -14,6 +15,8 @@ export interface SelectionInput {
   videoMode: boolean;
   /** Can this browser decode the stream? Defaults to "MP4 family"; the app passes the element's canPlayType. */
   canPlay?: CanPlay;
+  /** Preferred audio track language (Settings, or the item's own choice); English by default. */
+  audioLanguage?: string;
 }
 
 export type CanPlay = (mimeType: string, codec?: string | null) => boolean;
@@ -21,14 +24,26 @@ export type Streams = SelectionInput['streams'];
 
 const defaultCanPlay: CanPlay = (mime) => /mp4|m4a|mpeg/i.test(mime);
 
-const isOriginalTrack = (a: AudioStream): boolean => !a.audioTrackType || a.audioTrackType === 'ORIGINAL';
 const higherBitrate = (best: AudioStream | null, a: AudioStream): AudioStream =>
   best === null || a.bitrate > best.bitrate ? a : best;
 
-export function bestAudio(list: AudioStream[], canPlay = defaultCanPlay): AudioStream | null {
+/** Highest bitrate among the playable tracks in `language` (then English, the original, any). */
+export function bestAudio(
+  list: AudioStream[],
+  canPlay = defaultCanPlay,
+  language = ENGLISH,
+): AudioStream | null {
   const playable = list.filter((a) => canPlay(a.mimeType, a.codec));
-  const original = playable.filter(isOriginalTrack);
-  return (original.length > 0 ? original : playable).reduce<AudioStream | null>(higherBitrate, null);
+  return languageCandidates(playable, language).reduce<AudioStream | null>(higherBitrate, null);
+}
+
+/** The locale the audio would play in for `language` (null when the chosen track is unlabelled). */
+export function activeAudioLanguage(
+  streams: Streams,
+  language: string,
+  canPlay = defaultCanPlay,
+): string | null {
+  return bestAudio(playableAudio(streams, canPlay), canPlay, language)?.audioTrackLocale ?? null;
 }
 
 export const qualityPx = (q: string): number => Number.parseInt(q, 10) || 0;
@@ -67,9 +82,14 @@ export const playableAudio = (streams: Streams, canPlay: CanPlay): AudioStream[]
 const playableVideo = (streams: Streams, canPlay: CanPlay): VideoStream[] =>
   streams.videoStreams.filter((v) => isMuxedHd(v) && canPlay(v.mimeType, v.codec));
 
-/** One candidate per container family, best first — the fallbacks if the first fails to decode. */
-function audioCandidates(streams: Streams, canPlay: CanPlay): PlaybackSource[] {
-  const best = byFamily(playableAudio(streams, canPlay)).map((group) => bestAudio(group, canPlay));
+/**
+ * One candidate per container family of the chosen language (then English, the original, any),
+ * best first — the fallbacks if the first fails to decode. Another language is never a fallback:
+ * a codec the browser cannot decode is no better dubbed.
+ */
+function audioCandidates(streams: Streams, canPlay: CanPlay, language: string): PlaybackSource[] {
+  const wanted = languageCandidates(playableAudio(streams, canPlay), language);
+  const best = byFamily(wanted).map((group) => bestAudio(group, canPlay, language));
   return compact(best.map((a) => (a ? progressive(a, true) : null))).sort(byBitrateDesc);
 }
 
@@ -93,15 +113,16 @@ export function rankSources({
   streams,
   videoMode,
   canPlay = defaultCanPlay,
+  audioLanguage = ENGLISH,
 }: SelectionInput): PlaybackSource[] {
   const hls = hlsSource(streams);
   if (streams.livestream) return compact([hls]);
-  if (!videoMode) return compact([...audioCandidates(streams, canPlay), hls]);
+  if (!videoMode) return compact([...audioCandidates(streams, canPlay, audioLanguage), hls]);
   return compact([
     hls,
-    ...composedCandidates(streams, canPlay),
+    ...composedCandidates(streams, canPlay, audioLanguage),
     ...videoCandidates(streams, canPlay),
-    ...audioCandidates(streams, canPlay),
+    ...audioCandidates(streams, canPlay, audioLanguage),
   ]);
 }
 

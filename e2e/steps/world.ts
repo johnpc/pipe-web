@@ -17,6 +17,7 @@ export interface PlayerProbe {
   videoFrames: number;
   volume: number;
   muted: boolean;
+  audioLanguage: string | null;
   log: string[];
 }
 
@@ -82,6 +83,7 @@ export const test = base.extend<{ world: PipeWorld }>({
               videoFrames: -1,
               volume: 1,
               muted: false,
+              audioLanguage: null,
               log: [],
             },
         ),

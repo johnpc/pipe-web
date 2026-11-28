@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { piped, sponsorSegments } from '../../api/piped';
+import { instancesOf, pipedFailover } from '../../api/failover';
+import { sponsorSegments } from '../../api/piped';
 import { useLibrary } from '../../library/libraryContext';
 import { useSettingsStore } from '../../settings/useSettings';
 import { createPlayerController, type PlayerController } from '../controller/controller';
@@ -27,7 +28,7 @@ export function PlayerProvider({ children, engine, controller: given }: PlayerPr
       canPlay: elementCanPlay(eng.element),
       library,
       settings: () => settings.get(),
-      resolve: (id) => piped.streams(settings.get().instance, id),
+      resolve: (id) => pipedFailover.streams(instancesOf(settings.get()), id),
       sponsors: (id) => sponsorSegments(settings.get().sponsorBlockBase, id),
     });
   }, [given, engine, library, settings]);

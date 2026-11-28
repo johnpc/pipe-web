@@ -1,9 +1,10 @@
 // react-query hooks for every server read. Keys include the instance so a
-// change of instance never shows another server's cache.
+// change of instance never shows another server's cache; every call goes through
+// the instance failover (src/core/api/failover.ts).
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useSettings } from '../settings/useSettings';
-import { piped } from './piped';
-import { MINUTE, useInstance, useInstanceQuery } from './queryHelpers';
+import { pipedFailover as piped } from './failover';
+import { MINUTE, useInstance, useInstanceQuery, useInstances } from './queryHelpers';
 import type {
   ChannelResponse,
   ChannelTabResponse,
@@ -15,7 +16,7 @@ import type {
   StreamResponse,
 } from './types';
 
-export { useInstance };
+export { useInstance, useInstances };
 
 export function useTrending(): UseQueryResult<RelatedStream[]> {
   const { trendingRegion } = useSettings().settings;
@@ -23,11 +24,11 @@ export function useTrending(): UseQueryResult<RelatedStream[]> {
 }
 
 export function useSearch(q: string, filter = 'all'): UseQueryResult<SearchResponse> {
-  const base = useInstance();
+  const instances = useInstances();
   return useQuery({
-    queryKey: ['search', base, q, filter],
-    queryFn: ({ signal }) => piped.search(base, q, filter, { signal }),
-    enabled: base !== '' && q.trim() !== '',
+    queryKey: ['search', instances.primary, q, filter],
+    queryFn: ({ signal }) => piped.search(instances, q, filter, { signal }),
+    enabled: instances.primary !== '' && q.trim() !== '',
     staleTime: 5 * MINUTE,
     placeholderData: (prev) => prev,
   });

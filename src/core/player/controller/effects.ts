@@ -5,7 +5,8 @@ import { describeError } from '../../api/client';
 import type { SponsorSegment, StreamResponse } from '../../api/types';
 import { resumeSeconds } from '../../library/library';
 import type { LifecycleEffect, LifecycleEvent } from '../domain/lifecycle';
-import { rankSources, type PlaybackSource } from '../domain/streamSelection';
+import { audioLanguages } from '../domain/audioLanguage';
+import { activeAudioLanguage, rankSources, type PlaybackSource } from '../domain/streamSelection';
 import type { ControllerDeps } from './deps';
 import type { PlayerSnapshot } from './playerState';
 
@@ -30,10 +31,20 @@ const stale = (ctx: EffectContext, generation: number): boolean =>
 const fail = (ctx: EffectContext, generation: number, message: string): void =>
   ctx.dispatch({ type: 'resolveFailed', generation, message });
 
-function sourcesFor(deps: ControllerDeps, snap: PlayerSnapshot, streams: StreamResponse): PlaybackSource[] {
+/** The item's own pick in the player wins over the Settings preference. */
+const languageFor = (deps: ControllerDeps, snap: PlayerSnapshot, videoId: string): string =>
+  snap.audioOverrides[videoId] ?? deps.settings().audioLanguage;
+
+function sourcesFor(
+  deps: ControllerDeps,
+  snap: PlayerSnapshot,
+  streams: StreamResponse,
+  audioLanguage: string,
+): PlaybackSource[] {
   return rankSources({
     streams,
     videoMode: snap.videoMode,
+    audioLanguage,
     ...(deps.canPlay ? { canPlay: deps.canPlay } : {}),
   });
 }
@@ -51,7 +62,8 @@ function begin(
 ): void {
   const { deps, state } = ctx;
   const snap = state.get();
-  const [source, ...fallbacks] = sourcesFor(deps, snap, streams);
+  const language = languageFor(deps, snap, effect.item.videoId);
+  const [source, ...fallbacks] = sourcesFor(deps, snap, streams, language);
   if (!source) return fail(ctx, effect.generation, 'This video has no playable stream');
   const startAt = startAtFor(deps, snap, effect.item.videoId);
   state.set((s) => ({
@@ -61,6 +73,8 @@ function begin(
     duration: streams.duration,
     currentTime: startAt,
     error: null,
+    audioLanguages: audioLanguages(streams.audioStreams),
+    audioLanguage: activeAudioLanguage(streams, language, deps.canPlay),
   }));
   deps.engine.load(source, { startAt, rate: snap.rate, autoplay: true });
   ctx.dispatch({ type: 'resolved', generation: effect.generation });

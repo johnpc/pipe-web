@@ -4,6 +4,7 @@ import { usePlayerController } from '../../core/player/react/playerContext';
 import { Button } from '../../core/ui/Button';
 import { useRowActions } from '../../core/ui/useRowActions';
 import type { DetailKind } from './detailLogic';
+import { shareUrl, shareVideo } from './share';
 
 /** Play / Play next / Add to queue / Save — what the page can do with this video. */
 export function WatchActions({ item, kind }: { item: MediaItem; kind: DetailKind }): ReactNode {
@@ -35,6 +36,9 @@ export function WatchActions({ item, kind }: { item: MediaItem; kind: DetailKind
       ) : null}
       <Button icon={saved ? 'check' : 'saved'} aria-pressed={saved} onClick={() => actions.toggleSaved(item)}>
         {saved ? 'Saved' : 'Save for later'}
+      </Button>
+      <Button icon="share" onClick={() => void shareVideo(item.title, shareUrl(item.videoId))}>
+        Share
       </Button>
     </div>
   );

@@ -16,6 +16,10 @@ export interface Settings {
   trendingRegion: string;
   /** Sleep timer preference in minutes; 0 = off, -1 = end of episode. */
   sleepMinutes: number;
+  /** Preferred audio track on dubbed videos: a BCP 47 tag, or 'original' for the uploader's own track. */
+  audioLanguage: string;
+  /** Optional second Piped instance tried when the first is unreachable; '' = none. */
+  fallbackInstance: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +31,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hideWatched: false,
   trendingRegion: 'US',
   sleepMinutes: 0,
+  audioLanguage: 'en',
+  fallbackInstance: '',
 };
 
 export const SETTINGS_KEY = 'pipe.settings';

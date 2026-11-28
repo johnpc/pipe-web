@@ -38,6 +38,8 @@ function load(ctx: SessionCtx, item: MediaItem, startAt = 0): void {
     duration: item.duration,
     sponsorSegments: [],
     error: null,
+    audioLanguages: [],
+    audioLanguage: null,
   }));
   ctx.dispatch({ type: 'load', item, startAt });
 }
@@ -59,6 +61,8 @@ function stop(ctx: SessionCtx): void {
     duration: 0,
     sponsorSegments: [],
     sleep: SLEEP_OFF,
+    audioLanguages: [],
+    audioLanguage: null,
   }));
 }
 

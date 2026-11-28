@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { useStreams } from '../../core/api/queries';
-import { mediaItemFrom } from '../../core/library/models';
 import { AsyncScreen } from '../../core/ui/AsyncScreen';
 import { PageHeader } from '../../core/ui/PageHeader';
 import { RichText } from '../../core/ui/RichText';
 import { Thumb } from '../../core/ui/Thumb';
 import { VideoList } from '../../core/ui/VideoList';
 import { RequireInstance } from '../instance/RequireInstance';
+import { TranscriptSection } from '../transcript/TranscriptSection';
 import { Chapters } from './Chapters';
 import { Comments } from './Comments';
-import { detailKind, itemFromStreams } from './detailLogic';
+import { detailKind, itemFromStreams, relatedItems } from './detailLogic';
 import { WatchActions } from './WatchActions';
 
 const NOTICE: Partial<Record<ReturnType<typeof detailKind>, string>> = {
@@ -25,9 +25,7 @@ function WatchBody({ id }: { id: string }): ReactNode {
       {(s, back) => {
         const item = itemFromStreams(id, s);
         const kind = detailKind(s);
-        const related = (s.relatedStreams ?? [])
-          .filter((r) => typeof r.title === 'string')
-          .map(mediaItemFrom);
+        const related = relatedItems(s);
         return (
           <div data-testid="watch" data-kind={kind}>
             <PageHeader title={s.title} back={back} />
@@ -64,6 +62,7 @@ function WatchBody({ id }: { id: string }): ReactNode {
               <Chapters chapters={s.chapters ?? []} item={item} />
               <RichText html={s.description} />
               <Comments videoId={id} />
+              <TranscriptSection subtitles={s.subtitles} item={item} />
               {related.length > 0 ? (
                 <section aria-label="Related">
                   <h3 className="pb-1 text-sm font-semibold text-muted">Related</h3>

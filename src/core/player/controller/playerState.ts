@@ -23,6 +23,12 @@ export interface PlayerSnapshot {
   lastSkip: { category: string; at: number } | null;
   /** The surfaced error (lifecycle failed) — mirrors pipe's red mini-player line. */
   error: string | null;
+  /** Languages the current item offers ('original' first when labelled); empty unless there is a choice. */
+  audioLanguages: string[];
+  /** The locale the current item plays in, once resolved; null when unknown or unlabelled. */
+  audioLanguage: string | null;
+  /** Per-item language picks made in the player (videoId → language), so a reload keeps them. */
+  audioOverrides: Readonly<Record<string, string>>;
 }
 
 export const INITIAL_SNAPSHOT: PlayerSnapshot = {
@@ -39,6 +45,9 @@ export const INITIAL_SNAPSHOT: PlayerSnapshot = {
   fallbacks: [],
   lastSkip: null,
   error: null,
+  audioLanguages: [],
+  audioLanguage: null,
+  audioOverrides: {},
 };
 
 export function phaseOf(s: PlayerSnapshot): PlaybackPhase {

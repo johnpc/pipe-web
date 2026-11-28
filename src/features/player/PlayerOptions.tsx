@@ -5,11 +5,12 @@ import { usePlayer } from '../../core/player/react/usePlayer';
 import { Icon } from '../../core/ui/Icon';
 import { Select } from '../../core/ui/Select';
 import { useLayout } from '../../core/ui/useMediaQuery';
+import { AudioLanguageSelect } from './AudioLanguageSelect';
 import { useFullscreen } from './useFullscreen';
 import { usePictureInPicture } from './usePictureInPicture';
 import { VolumeControl } from './VolumeControl';
 
-/** Audio/video, speed, sleep timer and picture-in-picture — pipe's player mode controls. */
+/** Audio/video, speed, sleep timer, language and picture-in-picture — pipe's player mode controls. */
 export function PlayerOptions(): ReactNode {
   const { controller, snapshot } = usePlayer();
   const pip = usePictureInPicture(controller.element);
@@ -63,6 +64,7 @@ export function PlayerOptions(): ReactNode {
           </option>
         ))}
       </Select>
+      <AudioLanguageSelect />
       <button
         type="button"
         className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 hover:bg-surface-2 disabled:opacity-40"

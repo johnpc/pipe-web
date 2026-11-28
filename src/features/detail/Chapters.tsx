@@ -2,19 +2,9 @@ import type { ReactNode } from 'react';
 import type { Chapter } from '../../core/api/types';
 import { formatTime } from '../../core/format/time';
 import type { MediaItem } from '../../core/library/models';
-import type { PlayerController } from '../../core/player/controller/controller';
 import { usePlayer } from '../../core/player/react/usePlayer';
 import { currentChapter } from './detailLogic';
-
-/** Seeks if this item is playing, else starts it and seeks once the load is underway. */
-function jumpTo(controller: PlayerController, item: MediaItem, isCurrent: boolean, start: number): void {
-  if (isCurrent) {
-    controller.seek(start);
-    return;
-  }
-  controller.playNow([item]);
-  window.setTimeout(() => controller.seek(start), 0);
-}
+import { jumpTo } from './jumpTo';
 
 function ChapterRow({
   chapter,

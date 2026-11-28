@@ -14,6 +14,8 @@ export interface TransportActions {
   previous(): void;
   setRate(rate: number): void;
   setVideoMode(video: boolean): void;
+  /** Plays the current item in `language` from the same position; remembered for that item. */
+  setAudioLanguage(language: string): void;
   setSleep(minutes: number): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
@@ -50,17 +52,30 @@ function setRate(ctx: TransportCtx, rate: number): void {
 }
 
 /**
- * Switching mode reloads the current item in place at the same position — after the UI has
- * committed, so the <video> is already in its visible surface when Safari's native HLS picks a
- * variant (a hidden element made it keep an audio-only rendition: black picture, no PiP).
+ * Reloads the current item in place at the same position — after the UI has committed, so the
+ * <video> is already in its visible surface when Safari's native HLS picks a variant (a hidden
+ * element made it keep an audio-only rendition: black picture, no PiP).
  */
-function setVideoMode(ctx: TransportCtx, video: boolean): void {
-  const s = ctx.state.get();
-  ctx.state.set((p) => ({ ...p, videoMode: video }));
+function reloadInPlace(ctx: TransportCtx, s: PlayerSnapshot): void {
   const item = currentItem(s);
   if (!item || s.lifecycle.phase.kind === 'idle') return;
   const defer = ctx.deps.defer ?? ((fn: () => void): void => void window.setTimeout(fn, 0));
   defer(() => ctx.load(item, s.currentTime));
+}
+
+function setVideoMode(ctx: TransportCtx, video: boolean): void {
+  const s = ctx.state.get();
+  ctx.state.set((p) => ({ ...p, videoMode: video }));
+  reloadInPlace(ctx, s);
+}
+
+/** The pick is stored per item (pipe keeps it on the queue item), so a later reload re-resolves it. */
+function setAudioLanguage(ctx: TransportCtx, language: string): void {
+  const s = ctx.state.get();
+  const item = currentItem(s);
+  if (!item) return;
+  ctx.state.set((p) => ({ ...p, audioOverrides: { ...p.audioOverrides, [item.videoId]: language } }));
+  reloadInPlace(ctx, s);
 }
 
 function setVolume(ctx: TransportCtx, volume: number): void {
@@ -92,6 +107,7 @@ export function createTransportActions(
     previous: () => previous(ctx),
     setRate: (rate) => setRate(ctx, rate),
     setVideoMode: (video) => setVideoMode(ctx, video),
+    setAudioLanguage: (language) => setAudioLanguage(ctx, language),
     setSleep: (minutes) => setSleep(ctx, minutes),
     setVolume: (volume) => setVolume(ctx, volume),
     setMuted: (muted) => setMuted(ctx, muted),

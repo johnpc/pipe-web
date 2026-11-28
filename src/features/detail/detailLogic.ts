@@ -1,6 +1,7 @@
 import type { Chapter, StreamResponse } from '../../core/api/types';
 import { channelIdFrom } from '../../core/api/ids';
-import type { MediaItem } from '../../core/library/models';
+import { compactCount, formatDate } from '../../core/format/time';
+import { mediaItemFrom, type MediaItem } from '../../core/library/models';
 
 export type DetailKind = 'playable' | 'live' | 'premiere' | 'unavailable';
 
@@ -35,4 +36,21 @@ export function currentChapter(chapters: Chapter[], time: number): Chapter | nul
   let found: Chapter | null = null;
   for (const c of chapters) if (c.start <= time) found = c;
   return found;
+}
+
+/** The related videos as queue items; Piped mixes playlists (no title) into the list, which we skip. */
+export function relatedItems(s: StreamResponse | undefined): MediaItem[] {
+  return (s?.relatedStreams ?? []).filter((r) => typeof r.title === 'string').map(mediaItemFrom);
+}
+
+/** "1.2M views · 45K likes · Jun 27, 2026" — whichever parts the instance supplied. */
+export function streamMeta(s: StreamResponse | undefined, timeZone?: string): string {
+  if (!s) return '';
+  return [
+    typeof s.views === 'number' ? `${compactCount(s.views)} views` : '',
+    typeof s.likes === 'number' ? `${compactCount(s.likes)} likes` : '',
+    formatDate(s.uploadDate, timeZone),
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
 }
