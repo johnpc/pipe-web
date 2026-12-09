@@ -24,8 +24,10 @@ Feature: Controls on the picture
     When I move the pointer over the picture
     And I click the picture control "Captions"
     Then the caption line reads "Welcome to the pipe demo clip."
+    And the picture's native caption track carries 5 lines, hidden
     When I choose "Spanish (auto-generated)" in the picture control "Caption language"
     Then the caption line reads "Subtítulos generados automáticamente."
+    And the picture's native caption track carries 1 lines, hidden
     When I reload the page
     And I toggle play/pause
     Then the player phase becomes "playing"

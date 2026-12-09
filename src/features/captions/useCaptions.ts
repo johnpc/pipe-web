@@ -14,6 +14,8 @@ export interface Captions {
   language: string;
   /** The line to draw now; null when off, loading or between lines. */
   cue: Cue | null;
+  /** Every line of the chosen track once loaded (mirrored into the native track); null when off or loading. */
+  cues: Cue[] | null;
   toggle: () => void;
   /** '' turns captions off; a code turns them on in that language and remembers it. */
   choose: (code: string) => void;
@@ -32,12 +34,14 @@ export function useCaptions(): Captions {
   const { snapshot } = usePlayer();
   const { settings, update } = useSettings();
   const { choices, track } = useCaptionTrack(settings);
-  const cues = useCues(track?.url ?? null).data;
+  const loaded = useCues(track?.url ?? null).data;
+  const cues = track && loaded ? loaded : null;
   return {
     choices,
     on: settings.captionsOn,
     language: track?.code ?? settings.captionLanguage,
-    cue: track && cues ? activeCue(cues, snapshot.currentTime) : null,
+    cue: cues ? activeCue(cues, snapshot.currentTime) : null,
+    cues,
     toggle: () => update({ captionsOn: !settings.captionsOn }),
     choose: (code) =>
       update(code === '' ? { captionsOn: false } : { captionsOn: true, captionLanguage: code }),

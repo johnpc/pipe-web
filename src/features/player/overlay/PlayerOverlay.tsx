@@ -2,6 +2,7 @@ import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'reac
 import { usePlayer } from '../../../core/player/react/usePlayer';
 import { Icon } from '../../../core/ui/Icon';
 import { useCaptions } from '../../captions/useCaptions';
+import { useNativeCaptionTrack } from '../../captions/useNativeCaptionTrack';
 import type { FullscreenApi } from '../useFullscreen';
 import { CaptionLayer } from './CaptionLayer';
 import { OverlayBar } from './OverlayBar';
@@ -54,6 +55,7 @@ export function PlayerOverlay({
   const { controller, isPlaying, isBuffering } = usePlayer();
   const overlay = useOverlayControls(isPlaying);
   const captions = useCaptions();
+  useNativeCaptionTrack(controller.element, captions.cues, captions.on);
   const pointerType = useRef('mouse');
   const onPointerDown = (e: PointerEvent): void => {
     pointerType.current = e.pointerType;
