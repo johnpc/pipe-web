@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Proves video mode and Picture in Picture against a REAL Piped instance in Chromium:
-// plays the first search result, switches to Video, waits for decoded frames at a real
-// resolution, then enters PiP. Prints one JSON line; exits 1 on any miss.
+// Proves the watch page against a REAL Piped instance in Chromium: opens the first search
+// result's page (which starts the video large, in video mode), waits for decoded frames at a
+// real resolution, checks the stage hosts the picture and the overlay controls are there, then
+// enters PiP from the overlay. Prints one JSON line; exits 1 on any miss.
 //   node scripts/verify-real-video.mjs --base https://pipe.jpc.io --instance https://pipedapi.jpc.io --query veritasium
 import { chromium } from '@playwright/test';
 
@@ -27,8 +28,7 @@ await page.evaluate((i) => {
 await page.goto(url('/search'));
 await page.getByTestId('search-input').fill(QUERY);
 await page.keyboard.press('Enter');
-await page.locator('[data-testid="video-row"] a[href*="/watch/"]').first().click();
-await page.getByTestId('play-button').click({ timeout: 30_000 });
+await page.locator('[data-testid="video-row"] a[href*="/watch?v="]').first().click();
 const probe = () => page.evaluate(() => window.pipe.playerState());
 const until = async (test, ms) => {
   const t0 = Date.now();
@@ -39,17 +39,22 @@ const until = async (test, ms) => {
   }
   throw new Error(`timed out: ${JSON.stringify(await probe())}`);
 };
-await until((s) => s.phase === 'playing' && s.currentTime > 1, 30_000);
-await page.getByRole('button', { name: 'Video' }).click();
+await until((s) => s.phase === 'playing' || s.phase === 'paused', 30_000);
+if ((await probe()).phase !== 'playing') await page.getByTestId('overlay-play').click();
 const video = await until((s) => s.phase === 'playing' && s.videoFrames > 30, 45_000);
+const stage = await page.getByTestId('watch-stage').getAttribute('data-host');
+const address = new URL(page.url()).pathname + new URL(page.url()).search.replace(/&?e2e=1/, '');
 const size = await page.evaluate(() => {
   const el = document.querySelector('video.pipe-media');
   return { width: el?.videoWidth ?? 0, height: el?.videoHeight ?? 0 };
 });
-await page.getByRole('button', { name: 'Picture in Picture' }).click();
+await page.getByTestId('player-overlay').hover();
+await page.getByTestId('player-overlay').getByRole('button', { name: 'Picture in Picture' }).click();
 await page.waitForTimeout(1000);
 const pip = await page.evaluate(() => document.pictureInPictureElement?.tagName ?? null);
-const result = { title: video.title, frames: video.videoFrames, ...size, pip, errors };
+const result = { title: video.title, address, stage, frames: video.videoFrames, ...size, pip, errors };
 console.log(JSON.stringify(result));
 await browser.close();
-if (!(video.videoFrames > 30 && size.height > 0 && pip === 'VIDEO' && errors.length === 0)) process.exit(1);
+const ok =
+  video.videoFrames > 30 && size.height > 0 && pip === 'VIDEO' && stage === 'stage' && errors.length === 0;
+if (!ok) process.exit(1);
