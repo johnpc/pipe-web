@@ -12,8 +12,17 @@ export async function ensurePlaying(world: PipeWorld): Promise<void> {
   await expect
     .poll(async () => (await world.player()).phase, { timeout: 15_000 })
     .toMatch(/^(playing|paused|failed)$/);
-  if ((await world.player()).phase !== 'playing') await world.page.getByTestId('overlay-play').click();
+  if ((await world.player()).phase !== 'playing') await pressPlayGlyph(world);
   await expect.poll(async () => (await world.player()).phase, { timeout: 15_000 }).toBe('playing');
+}
+
+/** The glyph unmounts the moment playback starts; if it went while we aimed, playback is what we wanted. */
+async function pressPlayGlyph(world: PipeWorld): Promise<void> {
+  try {
+    await world.page.getByTestId('overlay-play').click({ timeout: 10_000 });
+  } catch (e) {
+    if ((await world.player()).phase !== 'playing') throw e;
+  }
 }
 
 Given('a video is playing', async ({ world }) => {
