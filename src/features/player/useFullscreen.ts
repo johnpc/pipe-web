@@ -16,7 +16,7 @@ const standardSupported = (): boolean =>
   typeof document !== 'undefined' && document.fullscreenEnabled === true;
 
 /** Desktop and Android: the whole picture surface goes full screen (our chrome stays usable). */
-function toggleStandard(): void {
+export function toggleSurfaceFullscreen(): void {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   else
     void document
@@ -42,7 +42,7 @@ export function useFullscreen(video: HTMLMediaElement): FullscreenApi {
   const supported = standardSupported() || typeof el.webkitEnterFullscreen === 'function';
   const active = useFullscreenActive();
   const toggle = useCallback((): void => {
-    if (standardSupported()) toggleStandard();
+    if (standardSupported()) toggleSurfaceFullscreen();
     else el.webkitEnterFullscreen?.();
   }, [el]);
   return { supported, active, toggle };

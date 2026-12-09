@@ -38,7 +38,7 @@ export function SearchResults({ items }: { items: SearchItem[] }): ReactNode {
           {playlists.map((p) => (
             <li key={p.url}>
               <Link
-                to={`/playlist/${playlistIdFrom(p.url)}`}
+                to={`/playlist?list=${playlistIdFrom(p.url)}`}
                 className="flex items-center gap-3 rounded-row px-2 py-2 hover:bg-surface-2"
                 data-testid="playlist-row"
               >

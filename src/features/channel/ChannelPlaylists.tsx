@@ -17,7 +17,7 @@ export function ChannelPlaylists({ data }: { data: string | null }): ReactNode {
     >
       {lists.map((p) => (
         <li key={p.url}>
-          <Link to={`/playlist/${playlistIdFrom(p.url)}`} className="block" data-testid="playlist-card">
+          <Link to={`/playlist?list=${playlistIdFrom(p.url)}`} className="block" data-testid="playlist-card">
             <Thumb src={p.thumbnail} />
             <span className="mt-1 line-clamp-2 text-sm font-medium">{p.name}</span>
             {p.videos !== undefined ? <span className="text-xs text-muted">{p.videos} videos</span> : null}

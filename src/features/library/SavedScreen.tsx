@@ -30,7 +30,7 @@ export function SavedScreen(): ReactNode {
           <ul className="flex gap-3 overflow-x-auto pb-3">
             {lists.map((p) => (
               <li key={p.id} className="w-40 shrink-0">
-                <Link to={`/playlist/${p.id}`} className="block">
+                <Link to={`/playlist?list=${p.id}`} className="block">
                   <Thumb src={p.thumbnail} eager />
                   <span className="mt-1 line-clamp-2 text-xs font-medium">{p.name}</span>
                 </Link>

@@ -158,3 +158,24 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   from Google's CDN, and the default receiver cannot combine YouTube's separate tracks or
   read its CORS-less HLS) — AirPlay via Safari's target picker and audio-only casting are
   the realistic options if asked.
+- **2026-12-08** YouTube's URL scheme, the large watch-page player and on-picture controls
+  (John's ask: "replace youtube urls with pipe.jpc.io urls directly"). (1) Routes are YouTube's:
+  `/watch?v=` (+ `t=`, `list=`), `/playlist?list=`, `/channel/:id` where `:id` may be a `UC…` id,
+  an `@handle` or a `c:`/`user:` legacy name (`endpoints.channelLookupPath` → Piped's `/@/`, `/c/`,
+  `/user/`); everything else YouTube-shaped goes through the `*` route (`youtubeUrls.ts`), so
+  `/shorts/:id`, youtu.be's `/:id`, `/results?search_query=`, `/feed/*`, `/hashtag/`, channel tab
+  suffixes and our old `/watch/:id` all redirect. The redirect keeps YouTube's query only — the
+  `?e2e=1` seam is therefore read once at load (`E2EBridge`). (2) The watch page hosts the
+  picture ("stage", `stage.ts`): one `<video>` exists, so `videoHost` decides sheet → stage →
+  column; the body's surface steps aside while the stage has it. Opening a watch page starts the
+  video in **video mode** (`playNow(items, index, { videoMode: true, startAt })`), switches an
+  already-playing audio item to its picture, and leaves a paused/restored session alone; a
+  refused autoplay (no gesture) rests behind the big play glyph — the e2e `ensurePlaying` step
+  clicks it, so Firefox/WebKit legs stay honest without sleeps. Rows tapped in lists keep the
+  audio-first setting. (3) Overlay controls (`overlay/`): a tested visibility machine (shown with
+  a 3 s deadline while playing, pinned on the bar, flipped by a touch tap; mouse click = play/pause,
+  double-click = full screen). Captions are our own layer over TTML cues (`captions.ts`, cue `end`
+  parsed; `captionsOn` + `captionLanguage` settings), not `<track>`: WebVTT-only tracks would need
+  a conversion and would not follow the composed (video-only + audio sidecar) source anyway.
+  Known gap: iPhone Safari's native full screen (`webkitEnterFullscreen`) shows the element alone,
+  so our captions and controls do not appear there — a native TextTrack mirror is the follow-up.

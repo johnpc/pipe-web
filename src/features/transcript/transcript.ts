@@ -7,19 +7,39 @@ import { htmlToText } from '../../core/format/safeHtml';
 export interface Cue {
   start: number;
   text: string;
+  /** When the line leaves the screen (seconds); absent when the track only gives starts. */
+  end?: number;
 }
 
-const CUE = /<p\b[^>]*\bbegin="([^"]+)"[^>]*>([\s\S]*?)<\/p>/gi;
+const CUE = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+
+const attr = (attrs: string, name: string): string | null =>
+  new RegExp(`\\b${name}="([^"]+)"`).exec(attrs)?.[1] ?? null;
+
+/** `end="…"` wins; `dur="…"` is added to the start; neither leaves the end open. */
+function cueEnd(attrs: string, start: number): number | null {
+  const end = attr(attrs, 'end');
+  if (end !== null) return clockSeconds(end);
+  const dur = attr(attrs, 'dur');
+  const d = dur === null ? null : clockSeconds(dur);
+  return d === null ? null : start + d;
+}
+
+/** One `<p>` as a cue; null when it has no usable start or no text. */
+function cueFrom(attrs: string, body: string): Cue | null {
+  const start = clockSeconds(attr(attrs, 'begin') ?? '');
+  const text = cleanText(body);
+  if (start === null || text === '') return null;
+  const end = cueEnd(attrs, start);
+  return end === null ? { start, text } : { start, text, end };
+}
 
 /** Every `<p begin="…">text</p>` in document order; empty lines are dropped. */
 export function parseTtml(xml: string): Cue[] {
-  const cues: Cue[] = [];
-  for (const m of xml.matchAll(CUE)) {
-    const start = clockSeconds(m[1] ?? '');
-    const text = cleanText(m[2] ?? '');
-    if (start !== null && text !== '') cues.push({ start, text });
-  }
-  return cues;
+  return [...xml.matchAll(CUE)].flatMap((m) => {
+    const cue = cueFrom(m[1] ?? '', m[2] ?? '');
+    return cue ? [cue] : [];
+  });
 }
 
 /** A TTML clock value — "hh:mm:ss.mmm", "mm:ss" or plain seconds — as seconds; null when malformed. */

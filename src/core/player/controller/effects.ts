@@ -90,14 +90,26 @@ export async function resolveAndLoad(ctx: EffectContext, effect: ResolveEffect):
   }
 }
 
+/** A superseded play() ("interrupted by a new load", WebKit while hls.js attaches) is not a refusal. */
+export const isAbort = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'AbortError';
+
+/**
+ * Autoplay policies may refuse (NotAllowedError): the element stays paused and says so. An
+ * aborted play() means a newer load took over; the element's `autoplay` carries on and its own
+ * `playing` event reports the truth, so saying "paused" here would be wrong for a moment.
+ */
+function onPlayRefused(ctx: EffectContext, e: unknown): void {
+  if (!isAbort(e)) ctx.dispatch({ type: 'status', status: 'paused' });
+}
+
 export function perform(ctx: EffectContext, effect: LifecycleEffect): void {
   switch (effect.type) {
     case 'resolve':
       void resolveAndLoad(ctx, effect);
       return;
     case 'play':
-      // Autoplay policies may refuse: the element stays paused and says so.
-      void ctx.deps.engine.play().catch(() => ctx.dispatch({ type: 'status', status: 'paused' }));
+      void ctx.deps.engine.play().catch((e: unknown) => onPlayRefused(ctx, e));
       return;
     case 'pause':
       ctx.deps.engine.pause();

@@ -63,6 +63,9 @@ jobs:
             transcript,
             audio-language,
             fallback-instance,
+            youtube-urls,
+            watch-page,
+            player-controls,
           ]
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +93,7 @@ jobs:
           if-no-files-found: ignore
 
   cross-browser:
-    # The playback, layouts and full-player legs on the other two engines: real media, real layouts, real video frames.
+    # The playback, layouts, full-player, watch-page and player-controls legs on the other two engines: real media, real layouts, real video frames.
     name: Cross-browser (${{ matrix.browser }})
     needs: quality
     runs-on: ubuntu-latest
@@ -140,6 +143,16 @@ jobs:
         env:
           E2E_BROWSER: ${{ matrix.browser }}
           E2E_TAG: full-player
+      - name: Watch page (the large player, autoplay or the play glyph)
+        run: npx playwright test
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+          E2E_TAG: watch-page
+      - name: Player controls (overlay, captions, full screen)
+        run: npx playwright test
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+          E2E_TAG: player-controls
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

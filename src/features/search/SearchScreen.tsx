@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { describeError } from '../../core/api/client';
 import { useSearch, useSuggestions } from '../../core/api/queries';
@@ -47,8 +48,13 @@ interface SearchState {
   type: (v: string) => void;
 }
 
+/** `/search?q=…` (and YouTube's `/results?search_query=…` via the redirect) opens with the query committed. */
 function useSearchState(): SearchState {
-  const [input, setInput] = useState<SearchInput>(EMPTY_INPUT);
+  const [params, setParams] = useSearchParams();
+  const [input, setInput] = useState<SearchInput>(() => {
+    const q = params.get('q');
+    return q ? committed(q) : EMPTY_INPUT;
+  });
   const { searchHistory } = useLibrary();
   const suggestions = useSuggestions(suggestionQuery(input));
   return {
@@ -57,6 +63,7 @@ function useSearchState(): SearchState {
     suggestions: pickSuggestions(suggestions.data, input.query),
     commit: (q) => {
       setInput(committed(q));
+      setParams(q ? { q } : {}, { replace: true });
       searchHistory.set((h) => recordSearch(h, q));
     },
     type: (v) => setInput(typed(v)),

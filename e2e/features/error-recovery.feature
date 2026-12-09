@@ -5,7 +5,6 @@ Feature: Recovery from a stream that fails to load
 
   Scenario: A dead stream reports itself instead of freezing
     Given pipe is set up with the fixture instance
-    When I open "/watch/dead-stream"
-    And I click "Play"
+    When I open "/watch?v=dead-stream"
     Then the player phase becomes "failed"
     And the mini player status says "Couldn't play. Tap play to retry."

@@ -88,13 +88,13 @@ input[type='range'].scrubber::-webkit-slider-runnable-track {
   background: linear-gradient(
     to right,
     var(--color-accent) 0 var(--scrub, 0%),
-    var(--pipe-line) var(--scrub, 0%) 100%
+    var(--scrub-track, var(--pipe-line)) var(--scrub, 0%) 100%
   );
 }
 input[type='range'].scrubber::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--pipe-line);
+  background: var(--scrub-track, var(--pipe-line));
 }
 input[type='range'].scrubber::-moz-range-progress {
   height: 4px;
@@ -163,4 +163,19 @@ input[type='search']::-webkit-search-decoration {
   .skeleton {
     animation: none;
   }
+}
+
+/* The picture surface: captions and the big play glyph scale with its width (container units),
+   and the cursor goes with the controls while they are retired. */
+.video-surface {
+  container-type: inline-size;
+}
+.video-surface [data-controls='hidden'] {
+  cursor: none;
+}
+.video-surface:fullscreen {
+  border-radius: 0;
+}
+.caption-text {
+  font-size: clamp(0.85rem, 3.2cqw, 2.4rem);
 }

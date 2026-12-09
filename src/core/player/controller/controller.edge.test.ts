@@ -88,6 +88,17 @@ describe('PlayerController edge paths', () => {
     await flush();
     expect(controller.state.get().lifecycle.phase.kind).toBe('paused');
   });
+  it('a play() aborted by a newer load is not a refusal: the element will autoplay and report playing', async () => {
+    const { controller, engine, flush } = harness();
+    engine.play = async (): Promise<void> => {
+      throw new DOMException('The play() request was interrupted by a new load request.', 'AbortError');
+    };
+    controller.playNow([item('a')]);
+    await flush();
+    expect(controller.state.get().lifecycle.phase.kind).toBe('buffering');
+    engine.emit({ type: 'playing' });
+    expect(controller.state.get().lifecycle.phase.kind).toBe('playing');
+  });
   it('resume on an empty queue is a no-op and the toast can be cleared', () => {
     const { controller, engine } = harness();
     controller.resume();

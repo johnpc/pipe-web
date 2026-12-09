@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endpoints, normalizeInstance, sponsorSegmentsUrl } from './endpoints';
+import { channelLookupPath, endpoints, normalizeInstance, sponsorSegmentsUrl } from './endpoints';
 
 const B = 'https://api.example';
 describe('endpoints', () => {
@@ -25,5 +25,15 @@ describe('endpoints', () => {
     expect(normalizeInstance(' pipedapi.example/ ')).toBe('https://pipedapi.example');
     expect(normalizeInstance('http://127.0.0.1:8090/')).toBe('http://127.0.0.1:8090');
     expect(normalizeInstance('  ')).toBe('');
+  });
+});
+
+describe('channelLookupPath', () => {
+  it('maps ids, handles and legacy names onto the Piped lookup routes', () => {
+    expect(channelLookupPath('UCX6OQ3DkcsbYNE6H8uQQuVA')).toBe('/channel/UCX6OQ3DkcsbYNE6H8uQQuVA');
+    expect(channelLookupPath('@MrBeast')).toBe('/@/MrBeast');
+    expect(channelLookupPath('c:MrBeast6000')).toBe('/c/MrBeast6000');
+    expect(channelLookupPath('user:Mr Beast')).toBe('/user/Mr%20Beast');
+    expect(endpoints.channel('https://i', '@MrBeast')).toBe('https://i/@/MrBeast');
   });
 });

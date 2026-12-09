@@ -16,7 +16,7 @@ describe('NowPlayingBody', () => {
   it('shows the item, the status line and the queue tab, and reaches the detail page from Info', async () => {
     const onNavigate = vi.fn();
     const { controller, engine, flush } = renderApp(<NowPlayingBody onNavigate={onNavigate} />, {
-      routes: { '/channel/:id': <p>channel page</p>, '/watch/:id': <p>watch page</p> },
+      routes: { '/channel/:id': <p>channel page</p>, '/watch': <p>watch page</p> },
     });
     await act(async () => {
       controller.playNow([mediaItem('a')]);

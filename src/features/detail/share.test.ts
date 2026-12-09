@@ -4,7 +4,7 @@ import { shareUrl, shareVideo } from './share';
 
 describe('share', () => {
   it('builds the page link', () => {
-    expect(shareUrl('a b', 'https://pipe.example')).toBe('https://pipe.example/watch/a%20b');
+    expect(shareUrl('a b', 'https://pipe.example')).toBe('https://pipe.example/watch?v=a%20b');
   });
   it('prefers the native sheet, copies otherwise, and words failures', async () => {
     const share = vi.fn(async () => undefined);

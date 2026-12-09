@@ -14,7 +14,7 @@ describe('VideoRow', () => {
       <ul>
         <VideoRow item={item} />
       </ul>,
-      { routes: { '/watch/:id': <p>watch page</p> } },
+      { routes: { '/watch': <p>watch page</p> } },
     );
     expect(screen.getByTestId('row-title')).toHaveTextContent('Title abc');
     expect(screen.getByText('Artist abc · 3 days ago')).toBeInTheDocument();

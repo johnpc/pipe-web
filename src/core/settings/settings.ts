@@ -20,6 +20,10 @@ export interface Settings {
   audioLanguage: string;
   /** Optional second Piped instance tried when the first is unreachable; '' = none. */
   fallbackInstance: string;
+  /** Captions drawn over the picture (the CC button); the language is remembered separately. */
+  captionsOn: boolean;
+  /** Preferred caption track: a language code such as 'en'. */
+  captionLanguage: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sleepMinutes: 0,
   audioLanguage: 'en',
   fallbackInstance: '',
+  captionsOn: false,
+  captionLanguage: 'en',
 };
 
 export const SETTINGS_KEY = 'pipe.settings';

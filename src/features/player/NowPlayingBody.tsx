@@ -7,11 +7,14 @@ import { PlayerOptions } from './PlayerOptions';
 import { PlayerTabs } from './PlayerTabsView';
 import { Scrubber } from './Scrubber';
 import { Transport } from './Transport';
+import { bodyShowsVideo } from './stage';
+import { useVideoHost } from './useVideoHost';
 import { VideoSurface } from './VideoSurface';
 
 /** The full player's content, shared by the phone sheet and the desktop column. */
 export function NowPlayingBody({ onNavigate }: { onNavigate?: () => void }): ReactNode {
   const { item, phase } = usePlayer();
+  const host = useVideoHost();
   if (!item)
     return (
       <div
@@ -26,7 +29,7 @@ export function NowPlayingBody({ onNavigate }: { onNavigate?: () => void }): Rea
   const status = statusText(phase);
   return (
     <div className="flex flex-col gap-5 p-4" data-testid="now-playing">
-      <VideoSurface className="aspect-video w-full" />
+      {bodyShowsVideo(host) ? <VideoSurface className="aspect-video w-full" /> : null}
       <div className="text-center">
         <h2 className="line-clamp-2 text-lg font-semibold" data-testid="now-playing-title">
           {item.title}

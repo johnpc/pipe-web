@@ -8,7 +8,7 @@ import { SearchResults } from './SearchResults';
 describe('SearchResults', () => {
   it('groups channels, playlists and videos from a search response', async () => {
     renderApp(<SearchResults items={fixtures.search.items} />, {
-      routes: { '/channel/:id': <p>channel page</p>, '/playlist/:id': <p>playlist page</p> },
+      routes: { '/channel/:id': <p>channel page</p>, '/playlist': <p>playlist page</p> },
     });
     const channels = screen.getByRole('list', { name: 'Channels' });
     expect(within(channels).getAllByTestId('channel-row')).toHaveLength(2);

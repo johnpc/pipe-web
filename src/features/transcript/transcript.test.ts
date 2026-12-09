@@ -16,9 +16,15 @@ const TTML = `<?xml version="1.0"?>
 describe('parseTtml', () => {
   it('extracts cues in order, cleans text and drops empty or malformed ones', () => {
     expect(parseTtml(TTML)).toEqual([
-      { start: 1.5, text: 'Hello there & friends' },
-      { start: 62, text: 'Two part clock' },
-      { start: 7, text: 'Seconds only' },
+      { start: 1.5, end: 3, text: 'Hello there & friends' },
+      { start: 62, end: 65, text: 'Two part clock' },
+      { start: 7, end: 8, text: 'Seconds only' },
+    ]);
+  });
+  it('reads a duration as the end and leaves the end open when the track gives neither', () => {
+    expect(parseTtml('<p begin="2" dur="3">a</p><p begin="9">b</p>')).toEqual([
+      { start: 2, end: 5, text: 'a' },
+      { start: 9, text: 'b' },
     ]);
   });
   it('parses the fixture track the acceptance suite serves', () => {
