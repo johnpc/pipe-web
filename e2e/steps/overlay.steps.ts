@@ -1,9 +1,8 @@
 // The controls drawn on the picture (player-controls, watch-page) and the address bar (youtube-urls).
-import { Then, When, expect } from './world';
+import type { Locator } from '@playwright/test';
+import { Then, When, expect, type PipeWorld } from './world';
 
-const overlay = (world: {
-  page: import('@playwright/test').Page;
-}): ReturnType<typeof world.page.getByTestId> => world.page.getByTestId('player-overlay');
+const overlay = (world: PipeWorld): Locator => world.page.getByTestId('player-overlay');
 
 When('I move the pointer over the picture', async ({ world }) => overlay(world).hover());
 When('I move the pointer away from the picture', async ({ world }) => {
