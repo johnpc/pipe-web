@@ -23,6 +23,20 @@ Then('the picture controls are {string}', async ({ world }, state: string) =>
 Then('the caption line reads {string}', async ({ world }, text: string) =>
   expect(world.page.getByTestId('caption-cue')).toHaveText(text, { timeout: 15_000 }),
 );
+// iPhone Safari's own full screen draws only the element, so the cues are mirrored into a native
+// track there — hidden elsewhere (our overlay draws them), never doubled.
+Then(
+  "the picture's native caption track carries {int} lines, {word}",
+  async ({ world }, lines: number, mode: string) =>
+    expect
+      .poll(() =>
+        world.page.evaluate(() => {
+          const track = document.querySelector('video.pipe-media')?.textTracks[0];
+          return track ? `${track.cues?.length ?? 0} ${track.mode}` : 'no track';
+        }),
+      )
+      .toBe(`${lines} ${mode}`),
+);
 Then('the player is muted', async ({ world }) =>
   expect.poll(async () => (await world.player()).muted).toBe(true),
 );

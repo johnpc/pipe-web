@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAPTION_TRACKS } from '../../test/pipedFetch';
-import { activeCue, captionChoices, chosenTrack } from './captions';
+import { activeCue, captionChoices, chosenTrack, cueEnd } from './captions';
 
 describe('captionChoices', () => {
   it('lists one choice per language, labelled, auto-generated tracks marked', () => {
@@ -60,5 +60,19 @@ describe('activeCue', () => {
       )?.text,
     ).toBe('x');
     expect(activeCue([], 3)).toBeNull();
+  });
+});
+
+describe('cueEnd', () => {
+  it('is the own end, else the next start, else six seconds; zero past the list', () => {
+    const cues = [
+      { start: 0, end: 3, text: 'a' },
+      { start: 4, text: 'b' },
+      { start: 5, text: 'c' },
+    ];
+    expect(cueEnd(cues, 0)).toBe(3);
+    expect(cueEnd(cues, 1)).toBe(5);
+    expect(cueEnd(cues, 2)).toBe(11);
+    expect(cueEnd(cues, 9)).toBe(0);
   });
 });

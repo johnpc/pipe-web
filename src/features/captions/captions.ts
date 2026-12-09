@@ -53,7 +53,7 @@ export function chosenTrack(choices: CaptionChoice[], language: string): Caption
 }
 
 /** When cue `i` leaves the screen: its own end, else the next cue's start, else a few seconds. */
-function endOf(cues: Cue[], i: number): number {
+export function cueEnd(cues: Cue[], i: number): number {
   const cue = cues[i];
   if (!cue) return 0;
   return cue.end ?? Math.min(cues[i + 1]?.start ?? Infinity, cue.start + OPEN_CUE_SECONDS);
@@ -63,5 +63,5 @@ function endOf(cues: Cue[], i: number): number {
 export function activeCue(cues: Cue[], time: number): Cue | null {
   const i = cues.findLastIndex((c) => c.start <= time);
   if (i < 0) return null;
-  return time < endOf(cues, i) ? (cues[i] ?? null) : null;
+  return time < cueEnd(cues, i) ? (cues[i] ?? null) : null;
 }

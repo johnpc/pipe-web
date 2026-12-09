@@ -19,8 +19,8 @@ No account. No ads. No tracking. No server of ours — you bring the Piped insta
   full width of the page (YouTube's theater proportions); the Now Playing column keeps the
   queue and tabs beside it. Audio-first stays the rule for rows tapped in lists.
 - **Controls on the picture**, like YouTube's: seek bar, play/pause, next, volume, clock,
-  captions (CC, with a language picker that is remembered), speed, picture-in-picture and
-  full screen. They retire while playing and come back on hover or a tap. Keyboard: space/k,
+  captions (CC, with a language picker that is remembered; mirrored into a native track so
+  iPhone Safari's own full screen shows them too), speed, picture-in-picture and full screen. They retire while playing and come back on hover or a tap. Keyboard: space/k,
   j/l, ←/→, n/p, m (mute), c (captions), f (full screen).
 - **Audio-first playback** with an audio/video toggle per item; HLS (native on Safari,
   hls.js elsewhere) or progressive MP4/M4A.

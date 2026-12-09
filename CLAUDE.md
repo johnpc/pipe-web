@@ -177,5 +177,8 @@ http://127.0.0.1:5173/ and enter `http://127.0.0.1:8090` as the instance.
   double-click = full screen). Captions are our own layer over TTML cues (`captions.ts`, cue `end`
   parsed; `captionsOn` + `captionLanguage` settings), not `<track>`: WebVTT-only tracks would need
   a conversion and would not follow the composed (video-only + audio sidecar) source anyway.
-  Known gap: iPhone Safari's native full screen (`webkitEnterFullscreen`) shows the element alone,
-  so our captions and controls do not appear there — a native TextTrack mirror is the follow-up.
+  iPhone Safari's native full screen (`webkitEnterFullscreen`) shows the element alone, so the cues
+  are also mirrored into one native `captions` TextTrack on the element (`captions/nativeTrack.ts`):
+  `disabled` while captions are off, `hidden` while our overlay draws them (no doubles), `showing`
+  only between `webkitbeginfullscreen`/`webkitendfullscreen`. Our controls still do not appear in
+  that presenter (iOS draws its own); that is by design.
