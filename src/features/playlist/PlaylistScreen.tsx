@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { usePlaylist } from '../../core/api/queries';
 import { AsyncScreen } from '../../core/ui/AsyncScreen';
 import { PageHeader } from '../../core/ui/PageHeader';
@@ -37,8 +37,9 @@ function PlaylistBody({ id }: { id: string }): ReactNode {
   );
 }
 
+/** `/playlist?list=<id>` — YouTube's playlist address. */
 export function PlaylistScreen(): ReactNode {
-  const { id = '' } = useParams();
+  const id = useSearchParams()[0].get('list') ?? '';
   return (
     <RequireInstance>
       <PlaylistBody key={id} id={id} />

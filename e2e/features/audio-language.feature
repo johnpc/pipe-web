@@ -15,7 +15,6 @@ Feature: Audio language
     Given pipe is set up with the fixture instance
     When I open "/settings"
     And I choose "Spanish" in "Preferred audio language"
-    And I open "/watch/gar4U3n-ILY"
-    And I click "Play"
-    Then the player phase becomes "playing"
+    And I open "/watch?v=gar4U3n-ILY"
+    Then the video starts playing
     And the audio language playing is "es"

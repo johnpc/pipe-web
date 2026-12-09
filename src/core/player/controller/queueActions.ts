@@ -5,9 +5,16 @@ import type { Store } from '../../store/store';
 import * as Q from '../domain/queue';
 import { currentItem, type PlayerSnapshot } from './playerState';
 
+export interface PlayNowOptions {
+  /** Start the item at this position (a `t=` deep link) instead of its resume position. */
+  startAt?: number;
+  /** Switch the player's mode before loading (a watch page always shows the picture). */
+  videoMode?: boolean;
+}
+
 export interface QueueActions {
   /** Replace the queue with `items` and start at `index`. */
-  playNow(items: MediaItem[], index?: number): void;
+  playNow(items: MediaItem[], index?: number, options?: PlayNowOptions): void;
   enqueue(item: MediaItem): void;
   playNext(item: MediaItem): void;
   removeAt(index: number): void;
@@ -18,7 +25,7 @@ export interface QueueActions {
 
 interface QueueCtx {
   state: Store<PlayerSnapshot>;
-  load: (item: MediaItem) => void;
+  load: (item: MediaItem, startAt?: number) => void;
 }
 
 const edit = (state: Store<PlayerSnapshot>, fn: (q: Q.QueueState) => Q.QueueState): void =>
@@ -29,9 +36,12 @@ function loadCurrent(ctx: QueueCtx): void {
   if (item) ctx.load(item);
 }
 
-function playNow(ctx: QueueCtx, items: MediaItem[], index = 0): void {
+function playNow(ctx: QueueCtx, items: MediaItem[], index = 0, options: PlayNowOptions = {}): void {
   edit(ctx.state, () => Q.replaceWith(items, index));
-  loadCurrent(ctx);
+  if (options.videoMode !== undefined)
+    ctx.state.set((s) => ({ ...s, videoMode: options.videoMode === true }));
+  const item = currentItem(ctx.state.get());
+  if (item) ctx.load(item, options.startAt ?? 0);
 }
 
 /** enqueue / playNext: an insert starts playback only when the queue was empty. */
@@ -55,11 +65,11 @@ function removeAt(ctx: QueueCtx, index: number): void {
 export function createQueueActions(
   state: Store<PlayerSnapshot>,
   playIndex: (index: number) => void,
-  load: (item: MediaItem) => void,
+  load: (item: MediaItem, startAt?: number) => void,
 ): QueueActions {
   const ctx: QueueCtx = { state, load };
   return {
-    playNow: (items, index) => playNow(ctx, items, index),
+    playNow: (items, index, options) => playNow(ctx, items, index, options),
     enqueue: (item) => insert(ctx, item, Q.enqueue),
     playNext: (item) => insert(ctx, item, Q.playNext),
     removeAt: (index) => removeAt(ctx, index),

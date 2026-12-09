@@ -1,29 +1,16 @@
 import type { ReactNode } from 'react';
 import type { MediaItem } from '../../core/library/models';
-import { usePlayerController } from '../../core/player/react/playerContext';
 import { Button } from '../../core/ui/Button';
 import { useRowActions } from '../../core/ui/useRowActions';
 import type { DetailKind } from './detailLogic';
 import { shareUrl, shareVideo } from './share';
 
-/** Play / Play next / Add to queue / Save — what the page can do with this video. */
+/** Play next / Add to queue / Save / Share — the stage above plays the video itself. */
 export function WatchActions({ item, kind }: { item: MediaItem; kind: DetailKind }): ReactNode {
-  const controller = usePlayerController();
   const actions = useRowActions();
   const saved = actions.isSaved(item.videoId);
-  const playable = kind === 'playable' || kind === 'live';
   return (
     <div className="flex flex-wrap gap-2">
-      {playable ? (
-        <Button
-          variant="primary"
-          icon="play"
-          data-testid="play-button"
-          onClick={() => controller.playNow([item])}
-        >
-          {kind === 'live' ? 'Watch live' : 'Play'}
-        </Button>
-      ) : null}
       {kind === 'playable' ? (
         <>
           <Button icon="next" onClick={() => actions.playNext(item)}>

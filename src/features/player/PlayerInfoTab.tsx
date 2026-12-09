@@ -39,7 +39,7 @@ export function PlayerInfoTab({
         <p className="text-sm text-muted">No description.</p>
       )}
       <Link
-        to={`/watch/${item.videoId}`}
+        to={`/watch?v=${item.videoId}`}
         className="text-sm text-accent hover:underline"
         onClick={onNavigate}
       >

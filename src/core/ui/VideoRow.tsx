@@ -90,7 +90,7 @@ export function VideoRow({
           {body}
         </button>
       ) : (
-        <Link to={`/watch/${item.videoId}`} className={TAP}>
+        <Link to={`/watch?v=${item.videoId}`} className={TAP}>
           {body}
         </Link>
       )}

@@ -11,7 +11,7 @@ Feature: SponsorBlock
     Given pipe is set up with the fixture instance
     When I open "/settings"
     And I toggle the switch "SponsorBlock"
-    And I open "/watch/gar4U3n-ILY"
-    And I click "Play"
-    Then playback passes 6 seconds
+    And I open "/watch?v=gar4U3n-ILY"
+    Then the video starts playing
+    And playback passes 6 seconds
     And I do not see "Skipped sponsor"

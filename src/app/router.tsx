@@ -9,7 +9,14 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { WatchScreen } from '../features/detail/WatchScreen';
 import { ChannelScreen } from '../features/channel/ChannelScreen';
 import { PlaylistScreen } from '../features/playlist/PlaylistScreen';
+import { YoutubeRedirect } from './YoutubeRedirect';
 
+/**
+ * YouTube's own URL shapes, so swapping youtube.com for this host keeps a link working:
+ * `/watch?v=`, `/playlist?list=`, `/channel/:id` are real routes; every other YouTube
+ * form (`/shorts/:id`, youtu.be's `/:id`, `/@handle`, `/results?search_query=`, `/feed/*` …)
+ * is mapped by the catch-all (see youtubeUrls.ts).
+ */
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -21,9 +28,10 @@ export const routes: RouteObject[] = [
       { path: 'following', element: <FollowingScreen /> },
       { path: 'saved', element: <SavedScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
-      { path: 'watch/:id', element: <WatchScreen /> },
+      { path: 'watch', element: <WatchScreen /> },
       { path: 'channel/:id', element: <ChannelScreen /> },
-      { path: 'playlist/:id', element: <PlaylistScreen /> },
+      { path: 'playlist', element: <PlaylistScreen /> },
+      { path: '*', element: <YoutubeRedirect /> },
     ],
   },
 ];

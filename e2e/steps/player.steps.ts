@@ -3,18 +3,31 @@ import { rows } from './common.steps';
 
 const FIRST = 'Guess What Age Punched You';
 
+/**
+ * The watch page starts its video itself. A browser may refuse autoplay without a gesture
+ * (Firefox/WebKit under Playwright): the player then rests paused behind the big play glyph,
+ * and one click on it is the gesture. Waits on the phase, never on time.
+ */
+export async function ensurePlaying(world: PipeWorld): Promise<void> {
+  await expect
+    .poll(async () => (await world.player()).phase, { timeout: 15_000 })
+    .toMatch(/^(playing|paused|failed)$/);
+  if ((await world.player()).phase !== 'playing') await world.page.getByTestId('overlay-play').click();
+  await expect.poll(async () => (await world.player()).phase, { timeout: 15_000 }).toBe('playing');
+}
+
 Given('a video is playing', async ({ world }) => {
-  await world.withFixtureInstance('/watch/gar4U3n-ILY');
-  await world.page.getByTestId('play-button').click();
-  await expect.poll(async () => (await world.player()).phase).toBe('playing');
+  await world.withFixtureInstance('/watch?v=gar4U3n-ILY');
+  await ensurePlaying(world);
 });
-// A list row either plays on tap (feed, history) or opens the detail page (search, channel); either way, end up playing.
+Then('the video starts playing', async ({ world }) => ensurePlaying(world));
+// A list row either plays on tap (feed, history) or opens the watch page (search, channel); either way, end up playing.
 async function playRow(world: PipeWorld, n: number): Promise<void> {
   const row = rows(world).nth(n);
   await row.getByTestId('row-title').waitFor();
-  const opensDetail = (await row.locator('a[href*="/watch/"]').count()) > 0;
+  const opensDetail = (await row.locator('a[href*="/watch?v="]').count()) > 0;
   await row.getByTestId('row-title').click();
-  if (opensDetail) await world.page.getByTestId('play-button').click();
+  if (opensDetail) await ensurePlaying(world);
 }
 When('I play the first row', async ({ world }) => playRow(world, 0));
 When('I play row {int}', async ({ world }, n: number) => playRow(world, n - 1));

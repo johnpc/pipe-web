@@ -20,7 +20,7 @@ function stubStreams(patch: Record<string, unknown> = {}): void {
 }
 
 async function playing(): Promise<ReturnType<typeof renderApp>> {
-  const app = renderApp(<PlayerTabs item={item} />, { routes: { '/watch/:id': <p>watch page</p> } });
+  const app = renderApp(<PlayerTabs item={item} />, { routes: { '/watch': <p>watch page</p> } });
   await act(async () => {
     app.controller.playNow([item]);
     await app.flush();

@@ -8,7 +8,7 @@ export const endpoints = {
   suggestions: (base: string, q: string): string => `${base}/suggestions?query=${enc(q)}`,
   trending: (base: string, region: string): string => `${base}/trending?region=${enc(region)}`,
   streams: (base: string, id: string): string => `${base}/streams/${enc(id)}`,
-  channel: (base: string, id: string): string => `${base}/channel/${enc(id)}`,
+  channel: (base: string, id: string): string => `${base}${channelLookupPath(id)}`,
   channelTab: (base: string, data: string): string => `${base}/channels/tabs?data=${enc(data)}`,
   channelNextPage: (base: string, id: string, next: string): string =>
     `${base}/nextpage/channel/${enc(id)}?nextpage=${enc(next)}`,
@@ -16,6 +16,17 @@ export const endpoints = {
   comments: (base: string, id: string): string => `${base}/comments/${enc(id)}`,
   healthz: (base: string): string => `${base}/healthz`,
 };
+
+/**
+ * Piped looks channels up four ways; the route param carries which: a `UC…` id,
+ * an `@handle`, or a `c:` / `user:` prefixed legacy name (youtube.com/c/…, /user/…).
+ */
+export function channelLookupPath(id: string): string {
+  if (id.startsWith('@')) return `/@/${enc(id.slice(1))}`;
+  const legacy = /^(c|user):(.+)$/.exec(id);
+  if (legacy) return `/${legacy[1]}/${enc(legacy[2] ?? '')}`;
+  return `/channel/${enc(id)}`;
+}
 
 export const SPONSOR_CATEGORIES = ['sponsor', 'selfpromo', 'intro', 'outro', 'interaction', 'preview'];
 

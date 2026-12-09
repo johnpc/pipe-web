@@ -59,7 +59,7 @@ describe('ChannelPlaylists', () => {
   it('shows playlist cards that link to the playlist page', async () => {
     stubPipedFetch();
     renderApp(<ChannelPlaylists data="playlists-token" />, {
-      routes: { '/playlist/:id': <p>playlist page</p> },
+      routes: { '/playlist': <p>playlist page</p> },
     });
     expect(screen.getByLabelText('Loading')).toBeInTheDocument();
     const cards = await screen.findAllByTestId('playlist-card');

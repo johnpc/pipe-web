@@ -8,9 +8,9 @@ export interface ShareDeps {
   copy?: CopyFn | undefined;
 }
 
-/** The page's own link for this video — self-contained, no third-party host. */
+/** The page's own link for this video: YouTube's `/watch?v=` shape on our host, so links swap both ways. */
 export function shareUrl(videoId: string, origin = window.location.origin): string {
-  return `${origin}/watch/${encodeURIComponent(videoId)}`;
+  return `${origin}/watch?v=${encodeURIComponent(videoId)}`;
 }
 
 const nativeShare = (): ShareFn | undefined =>

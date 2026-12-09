@@ -10,6 +10,18 @@ No account. No ads. No tracking. No server of ours — you bring the Piped insta
 
 ## Features
 
+- **YouTube's own addresses.** Swap `youtube.com` (or `youtu.be`) for your pipe host and the
+  link just works: `/watch?v=…` (with `t=` and `list=`), `/shorts/…`, `/embed/…`, `/live/…`,
+  youtu.be's bare `/<id>`, `/@handle`, `/c/…`, `/user/…`, `/channel/…` (with YouTube's tab
+  suffixes), `/playlist?list=…`, `/results?search_query=…`, `/hashtag/…` and the `/feed/*`
+  pages. Share links come out in the same shape, so they swap back too.
+- **A large player on the watch page.** Opening a video's page starts it in video mode at the
+  full width of the page (YouTube's theater proportions); the Now Playing column keeps the
+  queue and tabs beside it. Audio-first stays the rule for rows tapped in lists.
+- **Controls on the picture**, like YouTube's: seek bar, play/pause, next, volume, clock,
+  captions (CC, with a language picker that is remembered), speed, picture-in-picture and
+  full screen. They retire while playing and come back on hover or a tap. Keyboard: space/k,
+  j/l, ←/→, n/p, m (mute), c (captions), f (full screen).
 - **Audio-first playback** with an audio/video toggle per item; HLS (native on Safari,
   hls.js elsewhere) or progressive MP4/M4A.
 - **Mini player + full player**: artwork, scrubber, ±10 s, previous/next, speed

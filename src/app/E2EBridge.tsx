@@ -10,17 +10,21 @@ declare global {
   }
 }
 
-/** Acceptance-test seam, mounted only with `?e2e=1` (see e2eHooks.ts). */
-export function E2EBridge(): ReactNode {
+// Read once, at load: a YouTube-shaped address redirects before any effect runs, and the
+// redirect does not carry `?e2e=1` along (the page keeps YouTube's exact query string).
+const ENABLED = typeof window !== 'undefined' && isE2E(window.location.search);
+
+/** Acceptance-test seam, mounted only with `?e2e=1` on the first address loaded (see e2eHooks.ts). */
+export function E2EBridge({ enabled = ENABLED }: { enabled?: boolean }): ReactNode {
   const { update } = useSettings();
   const library = useLibrary();
   const controller = usePlayerController();
   useEffect(() => {
-    if (!isE2E(window.location.search)) return;
+    if (!enabled) return;
     window.pipe = createTestHooks(update, library, controller);
     return (): void => {
       delete window.pipe;
     };
-  }, [update, library, controller]);
+  }, [enabled, update, library, controller]);
   return null;
 }

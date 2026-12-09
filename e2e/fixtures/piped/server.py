@@ -15,7 +15,7 @@ Why this exists
 What it serves (mirrors the Piped API the app calls, see PipedAPI*.swift)
   /search?q=…            → Fixtures/search.json
   /trending?region=…     → Fixtures/trending.json
-  /channel/<id>          → Fixtures/channel.json
+  /channel/<id>          → Fixtures/channel.json (also /@/<handle>, /c/<name>, /user/<name>)
   /channels/tabs?data=…  → channelTab.json, or channelPlaylistTab.json when
                             the data token contains "playlist"
   /nextpage/channel/<id> → an empty page (ends pagination)
@@ -235,7 +235,7 @@ def route(fixtures: Fixtures, path: str, query: str, base: str):
         return 200, doc("channelPlaylistTab" if "playlist" in data else "channelTab")
     if path.startswith("/nextpage/"):
         return 200, {"content": [], "nextpage": None}
-    if path.startswith("/channel/"):
+    if path.startswith(("/channel/", "/@/", "/c/", "/user/")):  # id, @handle, custom and legacy user names
         return 200, doc("channel", demo_catalog.demoize_channel)
     if path.startswith("/playlists/"):
         playlist_id = unquote(path[len("/playlists/"):])

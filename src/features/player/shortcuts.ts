@@ -1,6 +1,6 @@
 import type { PlayerController } from '../../core/player/controller/controller';
 
-/** Keyboard shortcuts (desktop): space/k play-pause, j/l ±10 s, arrows ±5 s, n/p next/previous. */
+/** Keyboard shortcuts (desktop): space/k play-pause, j/l ±10 s, arrows ±5 s, n/p next/previous, m mute. */
 export function handleShortcut(key: string, c: PlayerController): boolean {
   switch (key) {
     case ' ':
@@ -24,6 +24,9 @@ export function handleShortcut(key: string, c: PlayerController): boolean {
       return true;
     case 'p':
       c.previous();
+      return true;
+    case 'm':
+      c.setMuted(!c.state.get().muted);
       return true;
     default:
       return false;

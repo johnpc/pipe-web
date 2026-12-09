@@ -34,13 +34,13 @@ Feature: Transcript
 
   Scenario: The detail page shows the transcript behind Show
     Given pipe is set up with the fixture instance
-    When I open "/watch/gar4U3n-ILY"
+    When I open "/watch?v=gar4U3n-ILY"
     And I click "Show" in the "Transcript" section
     Then I see "Welcome to the pipe demo clip."
 
   Scenario: A video without captions says so
     Given pipe is set up with the fixture instance
-    When I open "/watch/nocaptions-1"
+    When I open "/watch?v=nocaptions-1"
     And I click "Show" in the "Transcript" section
     Then I see "No transcript available from this instance"
 
