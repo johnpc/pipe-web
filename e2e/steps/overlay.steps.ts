@@ -31,7 +31,7 @@ Then(
     expect
       .poll(() =>
         world.page.evaluate(() => {
-          const track = document.querySelector('video.pipe-media')?.textTracks[0];
+          const track = document.querySelector<HTMLVideoElement>('video.pipe-media')?.textTracks[0];
           return track ? `${track.cues?.length ?? 0} ${track.mode}` : 'no track';
         }),
       )
